@@ -646,8 +646,6 @@ export default function Wordbook() {
       <section className="intro" id="top"><p className="eyebrow">YOUR PERSONAL WORDBOOK</p><h1>ことばを集めて、<br />自分のものに。</h1><p className="intro-copy">覚えたい英単語を、意味ごとに整理していこう。</p></section>
       {user && dataReady && <>
       <section className="dashboard" aria-label="学習ダッシュボード"><div><strong>{words.length}</strong><span>単語</span></div><div><strong>{senseCount}</strong><span>意味</span></div><div><strong>{dueCount}</strong><span>今日の復習</span></div><div><strong>{studiedCount}</strong><span>学習済み</span></div></section>
-      <LearningLevel words={words} archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])} />
-      <LearningBadges words={words} archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])} />
       <section className="study-section" aria-labelledby="study-title">
         <label><input type="checkbox" checked={studyFavorites} onChange={e => {
           setStudyFavorites(e.target.checked); setStudyQueue([]); setStudyFinished(false);
@@ -679,17 +677,6 @@ export default function Wordbook() {
             document.getElementById("study-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
           }
         }} />
-      <QuizPanel key={JSON.stringify(words.map((word) => [word.id, word.spelling, word.relatedWords, word.senses.map((sense) => [sense.id, sense.partOfSpeech, sense.meaning])]))} words={words} onAnswer={recordQuizAnswer} />
-      <SpellingPanel words={words} onAnswer={recordQuizAnswer} />
-      <ClozePanel words={words} onAnswer={recordQuizAnswer} />
-      <ListeningPanel words={words} rate={studySettings.audioRate} onRateChange={changeAudioRate} onAnswer={recordQuizAnswer} />
-      <StudyStatistics words={words} today={reviewDay}
-        archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])} />
-      <LearningCalendar words={words} plan={reviewPlan} today={reviewDay}
-        archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])}
-        onOpen={id => setSelectedId(id)} />
-      <TestListPanel key={`test-lists-${user.id}`} userId={user.id} words={words} online={isOnline} />
-      <BackupPanel tombstones={tombstones} key={`backup-${user.id}`} words={words} onImport={importWords} />
       <section className="register-section" aria-labelledby="register-title">
         <div className="section-heading"><div><p className="eyebrow">ADD A WORD</p><h2 id="register-title">単語を登録</h2></div></div>
         <form className="word-form" onSubmit={submitWord}>
@@ -744,6 +731,19 @@ export default function Wordbook() {
         <div className="word-list">{visibleWords.map((word, index) => <article className="word-card word-card-clickable" key={word.id}><div className="word-index">{String(index + 1).padStart(2, "0")}</div><button className="word-card-open" type="button" onClick={() => setSelectedId(word.id)} aria-label={`${word.spelling}の詳細を開く`}><div className="word-content"><div className="word-title-row"><h3>{word.spelling}</h3>{word.senses.find((sense) => sense.pronunciation?.trim())?.pronunciation && <span className="pronunciation">{word.senses.find((sense) => sense.pronunciation?.trim())?.pronunciation}</span>}</div>{word.senses.filter((sense) => sense.meaning).map((sense) => <div className="sense-row" key={sense.id}><span className="part-of-speech">{sense.partOfSpeech}</span><span>{sense.meaning}</span></div>)}{word.tags.length > 0 && <div className="tag-row">{word.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}</div>}</div><span className="card-arrow" aria-hidden="true">↗</span></button></article>)}</div>
         {visibleWords.length === 0 && <p className="empty-state">一致する単語がありません。検索語やタグを変えてみてください。</p>}
       </section>
+      <QuizPanel key={JSON.stringify(words.map((word) => [word.id, word.spelling, word.relatedWords, word.senses.map((sense) => [sense.id, sense.partOfSpeech, sense.meaning])]))} words={words} onAnswer={recordQuizAnswer} />
+      <SpellingPanel words={words} onAnswer={recordQuizAnswer} />
+      <ClozePanel words={words} onAnswer={recordQuizAnswer} />
+      <ListeningPanel words={words} rate={studySettings.audioRate} onRateChange={changeAudioRate} onAnswer={recordQuizAnswer} />
+      <StudyStatistics words={words} today={reviewDay}
+        archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])} />
+      <LearningCalendar words={words} plan={reviewPlan} today={reviewDay}
+        archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])}
+        onOpen={id => setSelectedId(id)} />
+      <TestListPanel key={`test-lists-${user.id}`} userId={user.id} words={words} online={isOnline} />
+      <LearningLevel words={words} archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])} />
+      <LearningBadges words={words} archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])} />
+      <BackupPanel tombstones={tombstones} key={`backup-${user.id}`} words={words} onImport={importWords} />
       <details className="management-menu">
         <summary><span>学習の設定・管理</span><small>重複・ゴミ箱・学習データ</small></summary>
         <div className="management-content">
