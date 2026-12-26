@@ -68,8 +68,6 @@ export default function Wordbook() {
   const [meaning, setMeaning] = useState("");
   const [partOfSpeech, setPartOfSpeech] = useState<PartOfSpeech>("other");
   const [example, setExample] = useState("");
-  const [definition, setDefinition] = useState("");
-  const [editDefinition, setEditDefinition] = useState("");
   const [pronunciation, setPronunciation] = useState("");
   const [audioUrl, setAudioUrl] = useState("");
   const [tags, setTags] = useState("");
@@ -442,7 +440,6 @@ export default function Wordbook() {
     setEditingSenseId(sense.id);
     setEditMeaning(sense.meaning);
     setEditExample(sense.example ?? "");
-    setEditDefinition(sense.definition ?? "");
     setEditPos(sense.partOfSpeech);
     setEditPronunciation(sense.pronunciation ?? "");
   }
@@ -451,7 +448,7 @@ export default function Wordbook() {
     if (!editMeaning.trim()) return;
     const now = new Date().toISOString();
     updateWords((current) => current.map((word) => word.id !== wordId ? word : {
-      ...word, senses: word.senses.map((sense) => sense.id !== senseId ? sense : { ...sense, meaning: editMeaning.trim(), example: editExample.trim() || undefined, definition: editDefinition.trim() || undefined, partOfSpeech: editPos, pronunciation: editPronunciation.trim() || undefined }), updatedAt: now,
+      ...word, senses: word.senses.map((sense) => sense.id !== senseId ? sense : { ...sense, meaning: editMeaning.trim(), example: editExample.trim() || undefined, partOfSpeech: editPos, pronunciation: editPronunciation.trim() || undefined }), updatedAt: now,
     }));
     setEditingSenseId(null);
   }
@@ -599,7 +596,7 @@ export default function Wordbook() {
     const now = new Date().toISOString();
     const sense = {
       id: crypto.randomUUID(), partOfSpeech, meaning: meaning.trim(), pronunciation: pronunciation.trim() || undefined,
-      audioUrl: audioUrl.trim() || undefined, example: example.trim() || undefined, definition: definition.trim() || undefined,
+      audioUrl: audioUrl.trim() || undefined, example: example.trim() || undefined,
       learning: { correctCount: 0, incorrectCount: 0, consecutiveCorrect: 0 },
     };
     updateWords((current) => {
@@ -613,7 +610,6 @@ export default function Wordbook() {
             notes: notes.trim() && !word.notes.includes(notes.trim()) ? [...word.notes, notes.trim()] : word.notes,
             senses: word.senses.map((item) => item.id !== mergeSenseId ? item : {
               ...item,
-              definition: item.definition || definition.trim() || undefined,
               example: example.trim() && item.example !== example.trim() ? [item.example, example.trim()].filter(Boolean).join("\n") : item.example,
               pronunciation: item.pronunciation || pronunciation.trim() || undefined,
               audioUrl: item.audioUrl || audioUrl.trim() || undefined,
@@ -650,7 +646,7 @@ export default function Wordbook() {
     });
     lookupRequestRef.current++;
     setBusy(false);
-    setSpelling(""); setMeaning(""); setExample(""); setDefinition(""); setPronunciation(""); setAudioUrl(""); setTags(""); setNotes(""); setLookup(emptyLookup); setPendingRelated([]); setManualRelated(""); setDuplicateMode(null); setMergeSenseId("");
+    setSpelling(""); setMeaning(""); setExample(""); setPronunciation(""); setAudioUrl(""); setTags(""); setNotes(""); setLookup(emptyLookup); setPendingRelated([]); setManualRelated(""); setDuplicateMode(null); setMergeSenseId("");
     setMessage("単語を単語帳に追加しました。");
   }
 
@@ -739,14 +735,9 @@ export default function Wordbook() {
             }}>発音記号を反映 · {lookup.pronunciation}</button>}
             {lookup.groups.map(group => <section className="dictionary-group" key={group.partOfSpeech}>
               <strong>{posLabels[group.partOfSpeech]}</strong>
-              {group.senses.length === 0 && <p>意味・例文は未取得です。手入力できます。</p>}
-              {group.senses.map((sense, index) => <div className="dictionary-sense" key={index}>
-                <p lang="en">{sense.definition}</p>
-                <button type="button" className="suggestion" onClick={() => {
-                  if (!definition.trim() || window.confirm("入力中の英英の説明を置き換えますか？")) {
-                    setDefinition(sense.definition); setPartOfSpeech(group.partOfSpeech);
-                  }
-                }}>英英の説明を反映</button>
+              
+              {!group.senses.some((sense) => sense.example) && <p>例文は未取得です。手入力できます。</p>}
+              {group.senses.filter((sense) => sense.example).map((sense, index) => <div className="dictionary-sense" key={index}>
                 {sense.example ? <><p lang="en">{sense.example}</p>
                   <small>{sense.clozeReady ? "穴埋めに使用可能" : "⚠ 対象語を1箇所に特定できません。穴埋め対象外"}</small>
                   <button type="button" className="suggestion" onClick={() => {
@@ -763,7 +754,6 @@ export default function Wordbook() {
           </div>}
           <div className="field-row"><label className="field"><span>発音記号</span><input value={pronunciation} onChange={(event) => setPronunciation(event.target.value)} placeholder="辞書から取得、または入力" /></label><label className="field"><span>音声URL</span><input value={audioUrl} onChange={(event) => setAudioUrl(event.target.value)} placeholder="辞書から取得" /></label></div>
           <label className="field"><span>例文</span><input value={example} onChange={(event) => setExample(event.target.value)} placeholder="英語の例文" /></label>
-          <label className="field"><span>英英の説明</span><textarea rows={2} lang="en" value={definition} onChange={(event) => setDefinition(event.target.value)} placeholder="辞書から反映、または入力" /></label>
           <div className="field-row"><label className="field"><span>タグ</span><input value={tags} onChange={(event) => setTags(event.target.value)} placeholder="カンマ区切り（例: 学校, 動詞）" /></label><label className="field"><span>メモ</span><input value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="自分用のメモ" /></label></div>
           <div className="field-row"><label className="field"><span>関連語を手入力</span><input value={manualRelated} onChange={e => setManualRelated(e.target.value)} placeholder="英単語" /></label>
             <label className="field"><span>関連語の種類</span><select value={manualRelatedType} onChange={e => setManualRelatedType(e.target.value as "synonym" | "antonym")}><option value="synonym">類語</option><option value="antonym">対義語</option></select></label>
@@ -800,7 +790,7 @@ export default function Wordbook() {
       </>}
       {!user && <section className="setup-notice-block"><h2>サインインして単語帳を使う</h2><p>ログインしたアカウント専用のクラウド単語帳を表示します。</p><ul className="feature-list"><li><strong>意味ごとに登録</strong><span>同じ綴りでも、意味を分けて覚えられます。</span></li><li><strong>忘れる前に復習</strong><span>回答の記録から、次の復習日を決めます。</span></li><li><strong>オフラインでも使える</strong><span>一度読み込めば、通信がなくても学習できます。変更はあとで同期します。</span></li></ul>{supabase && <button className="google-login" onClick={() => void signIn()}>Googleでログイン</button>}</section>}
       <footer>SPIN WORD <span>·</span> A little progress, every day.</footer>
-      {selectedWord && !comparisonId && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}><section className="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" onClick={() => setSelectedId(null)} aria-label="閉じる">×</button><p className="eyebrow">WORD DETAILS</p><h2 id="detail-title" className="detail-title">{selectedWord.spelling}</h2>{selectedWord.senses.map((sense, index) => <article className="detail-sense" key={sense.id}><div className="detail-sense-heading"><span className="part-of-speech">{sense.partOfSpeech}</span><span className="sense-number">意味 {index + 1}</span></div>{editingSenseId === sense.id ? <div className="edit-sense-form"><label className="field"><span>意味</span><input value={editMeaning} onChange={(event) => setEditMeaning(event.target.value)} /></label><label className="field"><span>品詞</span><select value={editPos} onChange={(event) => setEditPos(event.target.value as PartOfSpeech)}><option value="other">未分類</option><option value="noun">名詞</option><option value="verb">動詞</option><option value="adjective">形容詞</option><option value="adverb">副詞</option><option value="preposition">前置詞</option><option value="conjunction">接続詞</option><option value="pronoun">代名詞</option><option value="interjection">間投詞</option></select></label><label className="field"><span>発音記号</span><input value={editPronunciation} onChange={(event) => setEditPronunciation(event.target.value)} /></label><label className="field"><span>英英の説明</span><textarea rows={2} lang="en" value={editDefinition} onChange={(event) => setEditDefinition(event.target.value)} /></label><label className="field"><span>例文</span><input value={editExample} onChange={(event) => setEditExample(event.target.value)} /></label><div className="detail-actions"><button onClick={() => saveSense(selectedWord.id, sense.id)}>保存</button><button className="quiet-button" onClick={() => setEditingSenseId(null)}>キャンセル</button></div></div> : <><p className="detail-meaning">{sense.meaning || "意味未登録"}</p>{sense.definition && <p className="detail-definition" lang="en">{sense.definition}</p>}
+      {selectedWord && !comparisonId && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}><section className="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" onClick={() => setSelectedId(null)} aria-label="閉じる">×</button><p className="eyebrow">WORD DETAILS</p><h2 id="detail-title" className="detail-title">{selectedWord.spelling}</h2>{selectedWord.senses.map((sense, index) => <article className="detail-sense" key={sense.id}><div className="detail-sense-heading"><span className="part-of-speech">{sense.partOfSpeech}</span><span className="sense-number">意味 {index + 1}</span></div>{editingSenseId === sense.id ? <div className="edit-sense-form"><label className="field"><span>意味</span><input value={editMeaning} onChange={(event) => setEditMeaning(event.target.value)} /></label><label className="field"><span>品詞</span><select value={editPos} onChange={(event) => setEditPos(event.target.value as PartOfSpeech)}><option value="other">未分類</option><option value="noun">名詞</option><option value="verb">動詞</option><option value="adjective">形容詞</option><option value="adverb">副詞</option><option value="preposition">前置詞</option><option value="conjunction">接続詞</option><option value="pronoun">代名詞</option><option value="interjection">間投詞</option></select></label><label className="field"><span>発音記号</span><input value={editPronunciation} onChange={(event) => setEditPronunciation(event.target.value)} /></label><label className="field"><span>例文</span><input value={editExample} onChange={(event) => setEditExample(event.target.value)} /></label><div className="detail-actions"><button onClick={() => saveSense(selectedWord.id, sense.id)}>保存</button><button className="quiet-button" onClick={() => setEditingSenseId(null)}>キャンセル</button></div></div> : <><p className="detail-meaning">{sense.meaning || "意味未登録"}</p>
         <button className="quiet-button" aria-pressed={!!sense.favorite} onClick={() => toggleFavorite(selectedWord.id, sense.id)}>
           {sense.favorite ? "★ お気に入り解除" : "☆ お気に入りに追加"}</button>{sense.pronunciation && <p className="pronunciation">{sense.pronunciation}</p>}{sense.example && <p className="example">“{sense.example}”</p>}
         <PronunciationPlayer spelling={selectedWord.spelling} audioUrl={sense.audioUrl}
