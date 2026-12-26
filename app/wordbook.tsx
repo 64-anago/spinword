@@ -40,7 +40,7 @@ import type { DictionaryGroup } from "@/lib/dictionary-suggestions";
 
 const mainTabs = [["study", "学習"], ["add", "登録"], ["words", "単語帳"], ["manage", "管理"]] as const;
 
-type Lookup = { source?: string; pronunciation: string; audioUrl: string; groups: DictionaryGroup[] };
+type Lookup = { japanese?: { source: string; candidates: Array<{ meaning: string; partOfSpeech: PartOfSpeech }> }; source?: string; pronunciation: string; audioUrl: string; groups: DictionaryGroup[] };
 const emptyLookup: Lookup = { pronunciation: "", audioUrl: "", groups: [] };
 const posLabels: Record<PartOfSpeech, string> = { noun: "名詞", verb: "動詞", adjective: "形容詞", adverb: "副詞", preposition: "前置詞", conjunction: "接続詞", pronoun: "代名詞", interjection: "間投詞", other: "未分類" };
 
@@ -76,6 +76,8 @@ export default function Wordbook() {
   const [notes, setNotes] = useState("");
   const [lookup, setLookup] = useState<Lookup>(emptyLookup);
   const lookupRequestRef = useRef(0);
+  const meaningRef = useRef("");
+  const autoMeaningRef = useRef("");
   const [manualRelated, setManualRelated] = useState("");
   const [manualRelatedType, setManualRelatedType] = useState<"synonym" | "antonym">("synonym");
   const [busy, setBusy] = useState(false);
@@ -384,6 +386,9 @@ export default function Wordbook() {
   function changeSpelling(value: string) {
     lookupRequestRef.current++;
     setSpelling(value);
+    // 自動入力した訳は、単語を変えたら消す。手で直した訳は残す。
+    if (autoMeaningRef.current && meaningRef.current === autoMeaningRef.current) setMeaning("");
+    autoMeaningRef.current = "";
     setBusy(false);
     // Preserve manually entered fields when changing the search term.
     setLookup(emptyLookup);
@@ -392,6 +397,8 @@ export default function Wordbook() {
     setMergeSenseId("");
     setMessage("");
   }
+
+  useEffect(() => { meaningRef.current = meaning; }, [meaning]);
 
   async function lookupWord() {
     const normalized = normalizeSpelling(spelling);
@@ -407,7 +414,13 @@ export default function Wordbook() {
       if (!response.ok) throw new Error(data.error ?? "辞書データを取得できませんでした。");
       const result = data as Lookup;
       setLookup(result);
-      setMessage("辞書候補を取得しました。必要な項目を選び、日本語訳を入力してください。");
+      const first = result.japanese?.candidates[0];
+      if (first && !meaningRef.current.trim()) {
+        autoMeaningRef.current = first.meaning;
+        setMeaning(first.meaning);
+        if (first.partOfSpeech !== "other") setPartOfSpeech(first.partOfSpeech);
+      }
+      setMessage(first ? "日本語訳の候補を取得しました。内容を確認してから追加してください。" : "日本語訳は取得できませんでした。日本語訳を入力してください。");
     } catch (error) {
       if (request !== lookupRequestRef.current) return;
       setMessage(error instanceof Error ? error.message : "辞書データを取得できませんでした。手入力で登録できます。");
@@ -712,6 +725,13 @@ export default function Wordbook() {
           <div className="field-row lookup-row"><label className="field"><span>英単語 <b>*</b></span><input value={spelling} onChange={(event) => changeSpelling(event.target.value)} onBlur={() => { if (navigator.onLine && spelling.trim() && !lookup.groups.length) void lookupWord(); }} placeholder="例: create" autoComplete="off" /></label><button className="lookup-button" type="button" onClick={() => void lookupWord()} disabled={busy || !spelling.trim()}>{busy ? "検索中…" : "辞書を検索"}</button></div>
           <div className="field-row"><label className="field"><span>日本語訳 {duplicateMode === "merge-details" ? "(情報追記では不要)" : <b>*</b>}</span><input required={duplicateMode !== "merge-details"} value={meaning} onChange={(event) => setMeaning(event.target.value)} placeholder="例: 作る、創造する" /></label><label className="field"><span>品詞</span><select value={partOfSpeech} onChange={(event) => setPartOfSpeech(event.target.value as PartOfSpeech)}><option value="other">未分類</option><option value="noun">名詞</option><option value="verb">動詞</option><option value="adjective">形容詞</option><option value="adverb">副詞</option><option value="preposition">前置詞</option><option value="conjunction">接続詞</option><option value="pronoun">代名詞</option><option value="interjection">間投詞</option></select></label></div>
           {normalizeSpelling(spelling) && words.some((word) => word.normalizedSpelling === normalizeSpelling(spelling)) && <div className="duplicate-panel"><p>「{spelling.trim()}」は登録済みです。どう追加しますか？</p><div className="duplicate-actions"><button type="button" className={duplicateMode === "add-sense" ? "active" : ""} onClick={() => { setDuplicateMode("add-sense"); setMergeSenseId(""); setMessage(""); }}>別の意味を追加</button><button type="button" className={duplicateMode === "merge-details" ? "active" : ""} onClick={() => { setDuplicateMode("merge-details"); setMessage(""); }}>既存の意味に情報を追記</button></div>{duplicateMode === "merge-details" && <label className="field"><span>追記先の意味 <b>*</b></span><select value={mergeSenseId} onChange={(event) => setMergeSenseId(event.target.value)}><option value="">意味を選択</option>{words.find((word) => word.normalizedSpelling === normalizeSpelling(spelling))?.senses.map((sense, index) => <option key={sense.id} value={sense.id}>{index + 1}. {sense.meaning || "意味未登録"} ({sense.partOfSpeech})</option>)}</select></label>}</div>}
+          {lookup.japanese && lookup.japanese.candidates.length > 0 && <div className="suggestions">
+            <span className="suggestions-label">日本語訳の候補 · {lookup.japanese.source}</span>
+            {lookup.japanese.candidates.map((item) => <button type="button" className="suggestion" key={item.meaning} onClick={() => {
+              autoMeaningRef.current = item.meaning; setMeaning(item.meaning);
+              if (item.partOfSpeech !== "other") setPartOfSpeech(item.partOfSpeech);
+            }}>{item.meaning}</button>)}
+          </div>}
           {lookup.groups.length > 0 && <div className="suggestions">
             <span className="suggestions-label">辞書候補 · 選んだ項目だけを入力欄に反映します</span>
             {lookup.pronunciation && <button type="button" className="suggestion" onClick={() => {

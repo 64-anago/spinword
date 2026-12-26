@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parseJapaneseWiktionary, parseMachineTranslation } from "@/lib/japanese";
 import { knownPronunciations } from "@/lib/pronunciation";
 
 import { groupDictionarySuggestions, wiktionaryEntries, type DictionaryEntry } from "@/lib/dictionary-suggestions";
@@ -11,6 +12,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ wor
     return NextResponse.json({ error: "英単語を入力してください。" }, { status: 400 });
   }
 
+  const japanesePromise = lookupJapanese(word);
   const primary = await fetchJson<DictionaryEntry[]>(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`, 4000);
   let entries = primary.data ?? [];
   let groups = groupDictionarySuggestions(word, entries);
@@ -28,7 +30,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ wor
     }
   }
 
-  if (!groups.length) {
+  const japanese = await japanesePromise;
+
+  if (!groups.length && !japanese.candidates.length) {
     if (primary.status === 404 && fallbackStatus === 404) return NextResponse.json({ error: "辞書に見つかりませんでした。手入力で登録できます。" }, { status: 404 });
     if (primary.status === 429 || fallbackStatus === 429) return NextResponse.json({ error: "辞書サービスの利用が集中しています。時間をおいて再検索するか、手入力してください。" }, { status: 429 });
     return NextResponse.json({ error: "辞書サービスに接続できませんでした。内容を入力して登録できます。" }, { status: 502 });
@@ -43,7 +47,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ wor
     audioUrl: "",
     groups,
     source,
+    japanese,
   });
+}
+
+async function lookupJapanese(word: string) {
+  const title = encodeURIComponent(word.toLowerCase());
+  const wiki = await fetchJson<{ parse?: { wikitext?: string } }>(`https://ja.wiktionary.org/w/api.php?action=parse&page=${title}&prop=wikitext&redirects=1&format=json&formatversion=2`, 5000);
+  const candidates = parseJapaneseWiktionary(wiki.data?.parse?.wikitext ?? "");
+  if (candidates.length) return { candidates, source: "Wiktionary日本語版 (CC BY-SA)" };
+  const translated = await fetchJson<Parameters<typeof parseMachineTranslation>[0]>(`https://api.mymemory.translated.net/get?q=${title}&langpair=en%7Cja`, 5000);
+  return { candidates: translated.data ? parseMachineTranslation(translated.data) : [], source: "MyMemory（機械翻訳）" };
 }
 
 async function fetchJson<T>(url: string, timeout: number): Promise<{ status: number; data?: T }> {
