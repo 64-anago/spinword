@@ -416,6 +416,7 @@ export default function Wordbook() {
       if (!response.ok) throw new Error(data.error ?? "辞書データを取得できませんでした。");
       const result = data as Lookup;
       setLookup(result);
+      if (result.pronunciation) setPronunciation((prev) => prev.trim() ? prev : result.pronunciation);
       const first = result.japanese?.candidates[0];
       if (first && !meaningRef.current.trim()) {
         autoMeaningRef.current = first.meaning;
@@ -441,7 +442,7 @@ export default function Wordbook() {
   }
 
   // 登録済みの単語でも辞書を引けるようにする。編集中の入力欄にだけ反映する。
-  async function lookupForEdit(spellingToFind: string) {
+  async function lookupForEdit(spellingToFind: string, target?: { wordId: string; senseId: string; stored: string }) {
     const normalized = normalizeSpelling(spellingToFind);
     if (!normalized) return;
     const request = ++editLookupRef.current;
@@ -454,6 +455,17 @@ export default function Wordbook() {
       if (request !== editLookupRef.current) return;
       if (!response.ok) throw new Error(data.error ?? "辞書データを取得できませんでした。");
       setEditLookup(data as Lookup);
+      const found = (data as Lookup).pronunciation;
+      if (found) {
+        setEditPronunciation((prev) => prev.trim() ? prev : found);
+        // 発音記号が未登録の意味は、取得できた時点で自動保存する（入力中の値は上書きしない）。
+        if (target && !target.stored.trim()) {
+          const now = new Date().toISOString();
+          updateWords((current) => current.map((word) => word.id !== target.wordId ? word : {
+            ...word, senses: word.senses.map((sense) => sense.id !== target.senseId || sense.pronunciation ? sense : { ...sense, pronunciation: found }), updatedAt: now,
+          }));
+        }
+      }
       setEditMessage(data.japanese?.candidates?.length ? "候補を取得しました。選んだ項目だけを反映します。" : "日本語訳は取得できませんでした。手入力してください。");
     } catch (error) {
       if (request !== editLookupRef.current) return;
@@ -473,6 +485,8 @@ export default function Wordbook() {
     setEditExample(sense.example ?? "");
     setEditPos(sense.partOfSpeech);
     setEditPronunciation(sense.pronunciation ?? "");
+    // 発音記号が未登録なら、編集を開いたときに自動で取得して保存する。
+    if (!sense.pronunciation && selectedWord) void lookupForEdit(selectedWord.spelling, { wordId: selectedWord.id, senseId: sense.id, stored: "" });
   }
 
   function saveSense(wordId: string, senseId: string) {
@@ -822,7 +836,7 @@ export default function Wordbook() {
       {!user && <section className="setup-notice-block"><h2>サインインして単語帳を使う</h2><p>ログインしたアカウント専用のクラウド単語帳を表示します。</p><ul className="feature-list"><li><strong>意味ごとに登録</strong><span>同じ綴りでも、意味を分けて覚えられます。</span></li><li><strong>忘れる前に復習</strong><span>回答の記録から、次の復習日を決めます。</span></li><li><strong>オフラインでも使える</strong><span>一度読み込めば、通信がなくても学習できます。変更はあとで同期します。</span></li></ul>{supabase && <button className="google-login" onClick={() => void signIn()}>Googleでログイン</button>}</section>}
       <footer>SPIN WORD <span>·</span> A little progress, every day.</footer>
       {selectedWord && !comparisonId && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}><section className="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" onClick={() => setSelectedId(null)} aria-label="閉じる">×</button><p className="eyebrow">WORD DETAILS</p><h2 id="detail-title" className="detail-title">{selectedWord.spelling}</h2>{selectedWord.senses.map((sense, index) => <article className="detail-sense" key={sense.id}><div className="detail-sense-heading"><span className="part-of-speech">{sense.partOfSpeech}</span><span className="sense-number">意味 {index + 1}</span></div>{editingSenseId === sense.id ? <div className="edit-sense-form"><div className="edit-lookup">
-                <button type="button" className="lookup-button" onClick={() => void lookupForEdit(selectedWord.spelling)} disabled={editBusy}>{editBusy ? "検索中…" : "辞書を検索"}</button>
+                <button type="button" className="lookup-button" onClick={() => void lookupForEdit(selectedWord.spelling, { wordId: selectedWord.id, senseId: sense.id, stored: sense.pronunciation ?? "" })} disabled={editBusy}>{editBusy ? "検索中…" : "辞書を検索"}</button>
                 {editMessage && <p className="form-message" role="status">{editMessage}</p>}
                 {editLookup.japanese && editLookup.japanese.candidates.length > 0 && <div className="suggestions">
                   <span className="suggestions-label">日本語訳の候補 · {editLookup.japanese.source}</span>
