@@ -632,7 +632,7 @@ export default function Wordbook() {
 
   return (
     <main className="page-shell">
-      <header className="topbar"><div className="brand"><ThemePicker /><a className="brand-name" href="#top">spin word</a></div>{user ? <div className="account-controls"><span className="account-email">{user.email}</span><button onClick={() => void signOut()}>ログアウト</button></div> : <button className="google-login" onClick={() => void signIn()} disabled={!supabase || !authReady}>Googleでログイン</button>}</header>
+      <header className="topbar" id="top"><div className="brand"><ThemePicker /><a className="brand-name" href="#top">spin word</a></div>{user ? <div className="account-controls"><span className="account-email">{user.email}</span><button onClick={() => void signOut()}>ログアウト</button></div> : <button className="google-login" onClick={() => void signIn()} disabled={!supabase || !authReady}>Googleでログイン</button>}</header>
       {!supabase && <p className="setup-notice">Supabaseの環境設定が必要です。READMEの「クラウド設定」を参照してください。</p>}
       {user && <div className={`cloud-status sync-status sync-${syncStatus}`} role="status">
         <span>{syncStatus === "syncing" ? "同期中…" : syncStatus === "saved" ? "同期完了" : syncStatus === "offline" ? "オフライン・変更は端末に保存されます" : syncStatus === "error" ? "同期に失敗しました" : "同期準備中…"}{pendingOperations.length > 0 ? `（保留 ${pendingOperations.length} 件）` : ""}</span>
@@ -643,7 +643,7 @@ export default function Wordbook() {
       {cloudMessage && <p className="cloud-status" role="status">{cloudMessage}</p>}
       {supabase && authReady && !user && <p className="setup-notice">単語帳の同期にはログインが必要です。</p>}
       {user && !dataReady && <p className="setup-notice">クラウドから単語帳を読み込んでいます…</p>}
-      <section className="intro" id="top"><p className="eyebrow">YOUR PERSONAL WORDBOOK</p><h1>ことばを集めて、<br />自分のものに。</h1><p className="intro-copy">覚えたい英単語を、意味ごとに整理していこう。</p></section>
+      {!user && <section className="intro"><p className="eyebrow">YOUR PERSONAL WORDBOOK</p><h1>ことばを集めて、<br />自分のものに。</h1><p className="intro-copy">覚えたい英単語を、意味ごとに整理していこう。</p></section>}
       {user && dataReady && <>
       <section className="dashboard" aria-label="学習ダッシュボード"><div><strong>{words.length}</strong><span>単語</span></div><div><strong>{senseCount}</strong><span>意味</span></div><div><strong>{dueCount}</strong><span>今日の復習</span></div><div><strong>{studiedCount}</strong><span>学習済み</span></div></section>
       <section className="study-section" aria-labelledby="study-title">
