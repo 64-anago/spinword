@@ -38,6 +38,7 @@ export type Sense = {
   pronunciation?: string;
   audioUrl?: string;
   example?: string;
+  definition?: string;
   comparisonNote?: string;
   favorite?: boolean;
   learning: LearningState;

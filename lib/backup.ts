@@ -18,11 +18,11 @@ export function exportBackup(words: Word[], format: "json" | "csv", tombstones: 
   words = words.map(migrateWordLearning);
   if (format === "json") return JSON.stringify({ format: "spin-word", version: SCHEMA_VERSION, schemaVersion: SCHEMA_VERSION, tombstones: tombstones.filter(t => !t.state || t.state === "deleted"), exportedAt: new Date().toISOString(),
     words: words.map((word) => ({ ...word, placeholder: word.senses.some((sense) => !sense.meaning.trim()) || undefined })) }, null, 2);
-  const headers = ["wordId", "spelling", "senseId", "partOfSpeech", "meaning", "placeholder", "pronunciation", "audioUrl", "example", "comparisonNote", "favorite", "tags", "notes", "relatedWords", "learning", "createdAt", "updatedAt"];
+  const headers = ["wordId", "spelling", "senseId", "partOfSpeech", "meaning", "placeholder", "pronunciation", "audioUrl", "example", "definition", "comparisonNote", "favorite", "tags", "notes", "relatedWords", "learning", "createdAt", "updatedAt"];
   const rows: string[][] = [headers];
   for (const word of words) for (const sense of word.senses) rows.push([
     word.id, word.spelling, sense.id, sense.partOfSpeech, sense.meaning, sense.meaning.trim() ? "" : "true", sense.pronunciation ?? "",
-    sense.audioUrl ?? "", sense.example ?? "", sense.comparisonNote ?? "", sense.favorite ? "true" : "false", JSON.stringify(word.tags), JSON.stringify(word.notes),
+    sense.audioUrl ?? "", sense.example ?? "", sense.definition ?? "", sense.comparisonNote ?? "", sense.favorite ? "true" : "false", JSON.stringify(word.tags), JSON.stringify(word.notes),
     JSON.stringify(word.relatedWords), JSON.stringify(sense.learning), word.createdAt, word.updatedAt,
   ]);
   const escape = (value: string) => `"${value.replace(/"/g, '""')}"`;
@@ -97,7 +97,7 @@ function validateWords(values: unknown[], issues: string[]): Word[] {
       senseIds.add(senseId);
       senses.push({ id: senseId, meaning: str(item.meaning), partOfSpeech: (item.partOfSpeech as PartOfSpeech) || "other",
         pronunciation: str(item.pronunciation) || undefined, audioUrl: str(item.audioUrl) || undefined,
-        example: str(item.example) || undefined, comparisonNote: str(item.comparisonNote) || undefined, favorite: item.favorite === true || undefined, learning: learningFrom(item.learning, senseId, date(value.updatedAt) || date(value.createdAt) || "1970-01-01T00:00:00.000Z") });
+        example: str(item.example) || undefined, definition: str(item.definition) || undefined, comparisonNote: str(item.comparisonNote) || undefined, favorite: item.favorite === true || undefined, learning: learningFrom(item.learning, senseId, date(value.updatedAt) || date(value.createdAt) || "1970-01-01T00:00:00.000Z") });
     }
     if (!senses.length) continue;
     const relatedWords: RelatedWord[] = Array.isArray(value.relatedWords) ? value.relatedWords.flatMap((link, i) =>
@@ -166,7 +166,7 @@ export function readBackup(text: string, format: "json" | "csv"): ImportResult {
           let word = words.get(group);
           if (word && key(str(word.spelling)) !== key(spelling)) { issues.push(`CSV行 ${i + 2}：単語IDと綴りが一致しません。`); continue; }
           const sense = { id: str(data.senseId) || `csv-sense-${i}`, partOfSpeech: str(data.partOfSpeech) || "other",
-            meaning: data.meaning, pronunciation: data.pronunciation, audioUrl: data.audioUrl, example: data.example, comparisonNote: data.comparisonNote, favorite: data.favorite === "true",
+            meaning: data.meaning, pronunciation: data.pronunciation, audioUrl: data.audioUrl, example: data.example, definition: data.definition, comparisonNote: data.comparisonNote, favorite: data.favorite === "true",
             learning: json("learning", emptyLearning()) };
           if (!word) {
             word = { id: str(data.wordId) || `csv-word-${i}`, spelling, senses: [], placeholder: data.placeholder === "true",

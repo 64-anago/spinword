@@ -26,6 +26,7 @@ export function combineWords(target: Word, source: Word, choices: Record<string,
     match.favorite = match.favorite || sense.favorite || undefined;
     match.comparisonNote = [match.comparisonNote, sense.comparisonNote].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join("\n") || undefined;
     match.example ||= sense.example;
+    match.definition ||= sense.definition;
     match.pronunciation ||= sense.pronunciation;
     match.audioUrl ||= sense.audioUrl;
   }

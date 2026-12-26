@@ -30,7 +30,7 @@ export type OfflineSnapshot = {
 };
 
 const wordFields = ["spelling", "normalizedSpelling", "tags", "notes", "relatedWords"] as const;
-const senseFields = ["partOfSpeech", "meaning", "pronunciation", "audioUrl", "example", "comparisonNote", "favorite", "learning"] as const;
+const senseFields = ["partOfSpeech", "meaning", "pronunciation", "audioUrl", "example", "definition", "comparisonNote", "favorite", "learning"] as const;
 const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const linkKey = (link: RelatedWord) => JSON.stringify([link.type, link.wordId]);
 
