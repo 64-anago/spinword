@@ -279,3 +279,4 @@ footer{margin-top:74px;padding:20px 0 30px;border-top:1px solid var(--line);colo
 .feature-list{display:grid;gap:14px;margin:20px 0 24px;padding:0;list-style:none;text-align:left}
 .feature-list li{display:grid;gap:2px;padding-left:14px;border-left:3px solid var(--green)}
 .feature-list span{color:var(--muted);font-size:14px}
+.edit-lookup{display:grid;gap:8px;padding:12px;border:1px dashed var(--line);border-radius:8px}
