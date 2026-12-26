@@ -560,6 +560,10 @@ export default function Wordbook() {
 
   function submitWord(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!meaning.trim() && duplicateMode !== "merge-details") {
+      setMessage("日本語訳が未入力のため、登録できません。日本語訳を入力してください。");
+      return;
+    }
     const cleanSpelling = spelling.trim();
     const normalized = normalizeSpelling(cleanSpelling);
     const existingWord = words.find((word) => word.normalizedSpelling === normalized);
@@ -747,7 +751,8 @@ export default function Wordbook() {
           {pendingRelated.length > 0 && <div className="related-suggestions">{pendingRelated.map(item => <button type="button" key={item.type + item.spelling} onClick={() => addRelated(item.spelling, item.type)}>{item.spelling} · {item.type === "synonym" ? "類語" : "対義語"} ×</button>)}</div>}
           <small>辞書候補の提供元 · <a href={lookup.source?.startsWith("Wiktionary") ? `https://en.wiktionary.org/wiki/${encodeURIComponent(spelling.trim().toLowerCase())}` : "https://dictionaryapi.dev/"} target="_blank" rel="noreferrer">{lookup.source ?? "Free Dictionary API"}</a></small>
           {message && <p className="form-message" role="status">{message}</p>}
-          <button className="submit-button" type="submit">単語帳に追加 <span>＋</span></button>
+          {spelling.trim() && !meaning.trim() && duplicateMode !== "merge-details" && <p className="form-message" role="alert">日本語訳が未入力のため、登録できません。辞書の候補を選ぶか、日本語訳を入力してください。</p>}
+          <button className="submit-button" type="submit" disabled={!meaning.trim() && duplicateMode !== "merge-details"}>単語帳に追加 <span>＋</span></button>
         </form>
 
       </section>
