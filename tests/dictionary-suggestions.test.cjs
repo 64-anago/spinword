@@ -31,3 +31,11 @@ test("欠損・複数回の出現・部分一致を穴埋め可能としない",
   assert.deepEqual(group.senses.map(s => s.clozeReady), [false, false, false]);
   assert.deepEqual(groupDictionarySuggestions("art", []), []);
 });
+
+test("Wiktionaryの応答をプレーンテキストに変換する", () => {
+  const { wiktionaryEntries } = require("./load-ts.cjs")("lib/dictionary-suggestions.ts");
+  const groups = groupDictionarySuggestions("apple", wiktionaryEntries({ en: [{ partOfSpeech: "Noun", definitions: [{ definition: 'A <a href="x">fruit</a> &amp; tree.', examples: ["An <b>apple</b> a day."] }, { definition: "" }] }] }));
+  assert.equal(groups[0].senses.length, 1);
+  assert.equal(groups[0].senses[0].definition, "A fruit & tree.");
+  assert.equal(groups[0].senses[0].example, "An apple a day.");
+});

@@ -38,3 +38,24 @@ export function groupDictionarySuggestions(word: string, entries: DictionaryEntr
   }
   return [...groups.values()];
 }
+
+type WiktionaryResponse = { en?: Array<{ partOfSpeech?: string; definitions?: Array<{ definition?: string; examples?: string[] }> }> };
+
+const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " " };
+const plainText = (html: string) => html
+  .replace(/<(style|script)[^>]*>[\s\S]*?<\/\1>/gi, "")
+  .replace(/<(ol|ul)[\s\S]*$/i, "")
+  .replace(/<[^>]*>/g, "")
+  .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (match, code: string) => {
+    if (code[0] !== "#") return entities[code.toLowerCase()] ?? match;
+    const value = code[1].toLowerCase() === "x" ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+    return value <= 0x10ffff ? String.fromCodePoint(value) : match;
+  })
+  .replace(/\s+/g, " ").trim();
+
+export function wiktionaryEntries(data: WiktionaryResponse): DictionaryEntry[] {
+  return [{ meanings: (data.en ?? []).map(item => ({
+    partOfSpeech: item.partOfSpeech,
+    definitions: (item.definitions ?? []).map(d => ({ definition: plainText(d.definition ?? ""), example: plainText(d.examples?.[0] ?? "") })),
+  })) }];
+}
