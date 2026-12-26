@@ -271,3 +271,7 @@ footer{margin-top:74px;padding:20px 0 30px;border-top:1px solid var(--line);colo
 .learning-badge p{margin:4px 0;font-size:13px}
 .learning-badge small,.badge-status{font-size:12px;color:var(--muted)}
 .learning-badge.earned .badge-status{color:var(--green);font-weight:700}
+
+.main-tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:grid;grid-template-columns:repeat(4,1fr);margin:16px 0 24px;background:var(--paper);border-bottom:1px solid var(--line)}
+.main-tabs button{min-height:48px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:inherit;cursor:pointer}
+.main-tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--green);font-weight:700}

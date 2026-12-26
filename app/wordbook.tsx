@@ -38,11 +38,14 @@ import { findWeakCandidates, weakReviewToday } from "@/lib/weak-review";
 import WeakReviewPanel from "./weak-review-panel";
 import type { DictionaryGroup } from "@/lib/dictionary-suggestions";
 
+const mainTabs = [["study", "学習"], ["add", "登録"], ["words", "単語帳"], ["manage", "管理"]] as const;
+
 type Lookup = { pronunciation: string; audioUrl: string; groups: DictionaryGroup[] };
 const emptyLookup: Lookup = { pronunciation: "", audioUrl: "", groups: [] };
 const posLabels: Record<PartOfSpeech, string> = { noun: "名詞", verb: "動詞", adjective: "形容詞", adverb: "副詞", preposition: "前置詞", conjunction: "接続詞", pronoun: "代名詞", interjection: "間投詞", other: "未分類" };
 
 export default function Wordbook() {
+  const [tab, setTab] = useState<(typeof mainTabs)[number][0]>("study");
   const [words, setWordsState] = useState<Word[]>([]);
   const [studySettings, setStudySettings] = useState<StudySettingsValues>(defaultStudySettings);
   const [reviewDay, setReviewDay] = useState(() => localDay(new Date()));
@@ -645,6 +648,10 @@ export default function Wordbook() {
       {user && !dataReady && <p className="setup-notice">クラウドから単語帳を読み込んでいます…</p>}
       {!user && <section className="intro"><p className="eyebrow">YOUR PERSONAL WORDBOOK</p><h1>ことばを集めて、<br />自分のものに。</h1><p className="intro-copy">覚えたい英単語を、意味ごとに整理していこう。</p></section>}
       {user && dataReady && <>
+      <nav className="main-tabs" role="tablist" aria-label="画面の切り替え">
+        {mainTabs.map(([id, label]) => <button type="button" role="tab" key={id} id={`tab-${id}`} aria-controls={`panel-${id}`} aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>)}
+      </nav>
+      <div role="tabpanel" id="panel-study" aria-labelledby="tab-study" hidden={tab !== "study"}>
       <section className="dashboard" aria-label="学習ダッシュボード"><div><strong>{words.length}</strong><span>単語</span></div><div><strong>{senseCount}</strong><span>意味</span></div><div><strong>{dueCount}</strong><span>今日の復習</span></div><div><strong>{studiedCount}</strong><span>学習済み</span></div></section>
       <section className="study-section" aria-labelledby="study-title">
         <label><input type="checkbox" checked={studyFavorites} onChange={e => {
@@ -677,6 +684,20 @@ export default function Wordbook() {
             document.getElementById("study-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
           }
         }} />
+      <QuizPanel key={JSON.stringify(words.map((word) => [word.id, word.spelling, word.relatedWords, word.senses.map((sense) => [sense.id, sense.partOfSpeech, sense.meaning])]))} words={words} onAnswer={recordQuizAnswer} />
+      <SpellingPanel words={words} onAnswer={recordQuizAnswer} />
+      <ClozePanel words={words} onAnswer={recordQuizAnswer} />
+      <ListeningPanel words={words} rate={studySettings.audioRate} onRateChange={changeAudioRate} onAnswer={recordQuizAnswer} />
+      <StudyStatistics words={words} today={reviewDay}
+        archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])} />
+      <LearningCalendar words={words} plan={reviewPlan} today={reviewDay}
+        archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])}
+        onOpen={id => setSelectedId(id)} />
+      <TestListPanel key={`test-lists-${user.id}`} userId={user.id} words={words} online={isOnline} />
+      <LearningLevel words={words} archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])} />
+      <LearningBadges words={words} archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])} />
+      </div>
+      <div role="tabpanel" id="panel-add" aria-labelledby="tab-add" hidden={tab !== "add"}>
       <section className="register-section" aria-labelledby="register-title">
         <div className="section-heading"><div><p className="eyebrow">ADD A WORD</p><h2 id="register-title">単語を登録</h2></div></div>
         <form className="word-form" onSubmit={submitWord}>
@@ -725,24 +746,16 @@ export default function Wordbook() {
         </form>
 
       </section>
+      </div>
+      <div role="tabpanel" id="panel-words" aria-labelledby="tab-words" hidden={tab !== "words"}>
       <section className="wordbook" aria-labelledby="wordbook-title"><div className="section-heading"><div><p className="eyebrow">MY COLLECTION</p><h2 id="wordbook-title">マイ単語帳</h2></div><div className="collection-count"><strong>{words.length}</strong> words <span>·</span> {senseCount} meanings</div></div>
         <label><input type="checkbox" checked={favoritesOnly} onChange={e => setFavoritesOnly(e.target.checked)} /> お気に入り一覧</label>
         <div className="word-filters"><label className="search-field"><span className="sr-only">単語帳を検索</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="単語・意味・例文・タグを検索" /></label><label className="filter-field"><span className="sr-only">タグで絞り込み</span><select value={tagFilter} onChange={(event) => setTagFilter(event.target.value)}><option value="all">すべてのタグ</option>{tagsList.map((tag) => <option key={tag} value={tag}>{tag}</option>)}</select></label></div>
         <div className="word-list">{visibleWords.map((word, index) => <article className="word-card word-card-clickable" key={word.id}><div className="word-index">{String(index + 1).padStart(2, "0")}</div><button className="word-card-open" type="button" onClick={() => setSelectedId(word.id)} aria-label={`${word.spelling}の詳細を開く`}><div className="word-content"><div className="word-title-row"><h3>{word.spelling}</h3>{word.senses.find((sense) => sense.pronunciation?.trim())?.pronunciation && <span className="pronunciation">{word.senses.find((sense) => sense.pronunciation?.trim())?.pronunciation}</span>}</div>{word.senses.filter((sense) => sense.meaning).map((sense) => <div className="sense-row" key={sense.id}><span className="part-of-speech">{sense.partOfSpeech}</span><span>{sense.meaning}</span></div>)}{word.tags.length > 0 && <div className="tag-row">{word.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}</div>}</div><span className="card-arrow" aria-hidden="true">↗</span></button></article>)}</div>
         {visibleWords.length === 0 && <p className="empty-state">一致する単語がありません。検索語やタグを変えてみてください。</p>}
       </section>
-      <QuizPanel key={JSON.stringify(words.map((word) => [word.id, word.spelling, word.relatedWords, word.senses.map((sense) => [sense.id, sense.partOfSpeech, sense.meaning])]))} words={words} onAnswer={recordQuizAnswer} />
-      <SpellingPanel words={words} onAnswer={recordQuizAnswer} />
-      <ClozePanel words={words} onAnswer={recordQuizAnswer} />
-      <ListeningPanel words={words} rate={studySettings.audioRate} onRateChange={changeAudioRate} onAnswer={recordQuizAnswer} />
-      <StudyStatistics words={words} today={reviewDay}
-        archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])} />
-      <LearningCalendar words={words} plan={reviewPlan} today={reviewDay}
-        archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])}
-        onOpen={id => setSelectedId(id)} />
-      <TestListPanel key={`test-lists-${user.id}`} userId={user.id} words={words} online={isOnline} />
-      <LearningLevel words={words} archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])} />
-      <LearningBadges words={words} archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])} />
+      </div>
+      <div role="tabpanel" id="panel-manage" aria-labelledby="tab-manage" hidden={tab !== "manage"}>
       <BackupPanel tombstones={tombstones} key={`backup-${user.id}`} words={words} onImport={importWords} />
       <details className="management-menu">
         <summary><span>学習の設定・管理</span><small>重複・ゴミ箱・学習データ</small></summary>
@@ -753,6 +766,7 @@ export default function Wordbook() {
           <LearningDataPanel count={words.reduce((n, w) => n + w.senses.reduce((sum, s) => sum + (s.learning.events?.length ?? 0), 0), 0)} onClear={clearLearningData} />
         </div>
       </details>
+      </div>
       </>}
       {!user && <section className="setup-notice-block"><h2>サインインして単語帳を使う</h2><p>ログインしたアカウント専用のクラウド単語帳を表示します。</p>{supabase && <button className="google-login" onClick={() => void signIn()}>Googleでログイン</button>}</section>}
       <footer>SPIN WORD <span>·</span> A little progress, every day.</footer>
