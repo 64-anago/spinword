@@ -1,4 +1,4 @@
-const CACHE = "spin-word-shell-06d7ba7d179e7b44";
+const CACHE = "spin-word-shell-56187ebcbd2dbcc9";
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);

@@ -645,10 +645,6 @@ export default function Wordbook() {
       {user && !dataReady && <p className="setup-notice">クラウドから単語帳を読み込んでいます…</p>}
       <section className="intro" id="top"><p className="eyebrow">YOUR PERSONAL WORDBOOK</p><h1>ことばを集めて、<br />自分のものに。</h1><p className="intro-copy">覚えたい英単語を、意味ごとに整理していこう。</p></section>
       {user && dataReady && <>
-      <StudySettings onSave={setStudySettings} />
-      <MergePanel words={words} onMerge={mergeDuplicate} />
-      <TrashPanel tombstones={tombstones} onAction={changeTrash} />
-      <LearningDataPanel count={words.reduce((n, w) => n + w.senses.reduce((sum, s) => sum + (s.learning.events?.length ?? 0), 0), 0)} onClear={clearLearningData} />
       <section className="dashboard" aria-label="学習ダッシュボード"><div><strong>{words.length}</strong><span>単語</span></div><div><strong>{senseCount}</strong><span>意味</span></div><div><strong>{dueCount}</strong><span>今日の復習</span></div><div><strong>{studiedCount}</strong><span>学習済み</span></div></section>
       <LearningLevel words={words} archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])} />
       <LearningBadges words={words} archived={trashEntries(tombstones).flatMap(entry => entry.snapshot ? [entry.snapshot] : [])} />
@@ -747,7 +743,17 @@ export default function Wordbook() {
         <div className="word-filters"><label className="search-field"><span className="sr-only">単語帳を検索</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="単語・意味・例文・タグを検索" /></label><label className="filter-field"><span className="sr-only">タグで絞り込み</span><select value={tagFilter} onChange={(event) => setTagFilter(event.target.value)}><option value="all">すべてのタグ</option>{tagsList.map((tag) => <option key={tag} value={tag}>{tag}</option>)}</select></label></div>
         <div className="word-list">{visibleWords.map((word, index) => <article className="word-card word-card-clickable" key={word.id}><div className="word-index">{String(index + 1).padStart(2, "0")}</div><button className="word-card-open" type="button" onClick={() => setSelectedId(word.id)} aria-label={`${word.spelling}の詳細を開く`}><div className="word-content"><div className="word-title-row"><h3>{word.spelling}</h3>{word.senses.find((sense) => sense.pronunciation?.trim())?.pronunciation && <span className="pronunciation">{word.senses.find((sense) => sense.pronunciation?.trim())?.pronunciation}</span>}</div>{word.senses.filter((sense) => sense.meaning).map((sense) => <div className="sense-row" key={sense.id}><span className="part-of-speech">{sense.partOfSpeech}</span><span>{sense.meaning}</span></div>)}{word.tags.length > 0 && <div className="tag-row">{word.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}</div>}</div><span className="card-arrow" aria-hidden="true">↗</span></button></article>)}</div>
         {visibleWords.length === 0 && <p className="empty-state">一致する単語がありません。検索語やタグを変えてみてください。</p>}
-      </section></>}
+      </section>
+      <details className="management-menu">
+        <summary><span>学習の設定・管理</span><small>重複・ゴミ箱・学習データ</small></summary>
+        <div className="management-content">
+          <StudySettings onSave={setStudySettings} />
+          <MergePanel words={words} onMerge={mergeDuplicate} />
+          <TrashPanel tombstones={tombstones} onAction={changeTrash} />
+          <LearningDataPanel count={words.reduce((n, w) => n + w.senses.reduce((sum, s) => sum + (s.learning.events?.length ?? 0), 0), 0)} onClear={clearLearningData} />
+        </div>
+      </details>
+      </>}
       {!user && <section className="setup-notice-block"><h2>サインインして単語帳を使う</h2><p>ログインしたアカウント専用のクラウド単語帳を表示します。</p>{supabase && <button className="google-login" onClick={() => void signIn()}>Googleでログイン</button>}</section>}
       <footer>SPIN WORD <span>·</span> A little progress, every day.</footer>
       {selectedWord && !comparisonId && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}><section className="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" onClick={() => setSelectedId(null)} aria-label="閉じる">×</button><p className="eyebrow">WORD DETAILS</p><h2 id="detail-title" className="detail-title">{selectedWord.spelling}</h2>{selectedWord.senses.map((sense, index) => <article className="detail-sense" key={sense.id}><div className="detail-sense-heading"><span className="part-of-speech">{sense.partOfSpeech}</span><span className="sense-number">意味 {index + 1}</span></div>{editingSenseId === sense.id ? <div className="edit-sense-form"><label className="field"><span>意味</span><input value={editMeaning} onChange={(event) => setEditMeaning(event.target.value)} /></label><label className="field"><span>品詞</span><select value={editPos} onChange={(event) => setEditPos(event.target.value as PartOfSpeech)}><option value="other">未分類</option><option value="noun">名詞</option><option value="verb">動詞</option><option value="adjective">形容詞</option><option value="adverb">副詞</option><option value="preposition">前置詞</option><option value="conjunction">接続詞</option><option value="pronoun">代名詞</option><option value="interjection">間投詞</option></select></label><label className="field"><span>発音記号</span><input value={editPronunciation} onChange={(event) => setEditPronunciation(event.target.value)} /></label><label className="field"><span>例文</span><input value={editExample} onChange={(event) => setEditExample(event.target.value)} /></label><div className="detail-actions"><button onClick={() => saveSense(selectedWord.id, sense.id)}>保存</button><button className="quiet-button" onClick={() => setEditingSenseId(null)}>キャンセル</button></div></div> : <><p className="detail-meaning">{sense.meaning || "意味未登録"}</p>

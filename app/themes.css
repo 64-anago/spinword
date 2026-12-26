@@ -4,6 +4,10 @@
 .theme-trigger:focus-visible,.theme-option:focus-visible{outline:3px solid var(--green);outline-offset:3px}
 .theme-options{position:absolute;top:calc(100% + 12px);left:0;width:min(285px,calc(100vw - 44px));padding:12px;background:#fff;color:#17211e;border:1px solid #dce4dc;border-radius:12px;box-shadow:0 12px 35px #17211e26}
 .theme-options-title{margin:2px 5px 8px;font-size:12px;font-weight:700}
+.appearance-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid #dce4dc}
+.appearance-option{display:grid;place-items:center;gap:4px;min-width:0;min-height:58px;padding:7px 4px;border:1px solid #dce4dc;border-radius:8px;background:#fff;color:#17211e;font-size:10px;cursor:pointer}
+.appearance-option>span{font-size:18px;line-height:1}
+.appearance-option:hover,.appearance-option[aria-pressed=true]{border-color:var(--green);background:#eef3ed;color:var(--green)}
 .theme-option{display:flex;align-items:center;gap:10px;width:100%;padding:9px 6px;border:0;border-radius:7px;background:transparent;color:#17211e;text-align:left;cursor:pointer}
 .theme-option:hover,.theme-option[aria-pressed=true]{background:#eef3ed}
 .theme-option strong,.theme-option small{display:block}
