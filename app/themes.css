@@ -1,0 +1,120 @@
+.brand-name{color:inherit;text-decoration:none}
+.theme-picker{position:relative;display:flex;align-items:center;z-index:30}
+.theme-trigger{border:0;cursor:pointer;padding:0}
+.theme-trigger:focus-visible,.theme-option:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+.theme-options{position:absolute;top:calc(100% + 12px);left:0;width:min(285px,calc(100vw - 44px));padding:12px;background:#fff;color:#17211e;border:1px solid #dce4dc;border-radius:12px;box-shadow:0 12px 35px #17211e26}
+.theme-options-title{margin:2px 5px 8px;font-size:12px;font-weight:700}
+.theme-option{display:flex;align-items:center;gap:10px;width:100%;padding:9px 6px;border:0;border-radius:7px;background:transparent;color:#17211e;text-align:left;cursor:pointer}
+.theme-option:hover,.theme-option[aria-pressed=true]{background:#eef3ed}
+.theme-option strong,.theme-option small{display:block}
+.theme-option strong{font-size:13px}
+.theme-option small{margin-top:3px;color:#68736b;font-size:11px}
+.theme-swatch{width:29px;height:29px;flex:none;border:1px solid #0002;border-radius:7px;background:linear-gradient(135deg,#315f4c 50%,#e8f0e9 50%)}
+.theme-option-ink .theme-swatch{background:linear-gradient(135deg,#d8ff25 45%,#7438da 45%,#7438da 70%,#ff4e9e 70%)}
+.theme-option-raiders .theme-swatch{background:linear-gradient(135deg,#183b38 45%,#d9a64b 45%,#d9a64b 70%,#68c5ae 70%)}
+.theme-option-voxel .theme-swatch{border-radius:0;background:linear-gradient(#70a83e 35%,#547b2b 35%,#547b2b 46%,#91613c 46%)}
+.theme-check{margin-left:auto;font-weight:700}
+
+@media screen {
+  html[data-theme="ink"]{
+    --ink:#211b2d;--muted:#625a70;--line:#d8cbe9;--paper:#f4efff;--green:#6133c4;--mint:#e9ddff;
+    --serif:"Arial Black","Noto Sans JP",sans-serif;
+    background-color:var(--paper);
+    background-image:radial-gradient(ellipse at 95% 3%,#d8ff2566 0,transparent 29%),radial-gradient(ellipse at 0% 36%,#c797ff44 0,transparent 28%);
+  }
+  html[data-theme="ink"] body{font-family:"Arial","Noto Sans JP",sans-serif}
+  html[data-theme="ink"] .topbar{border-bottom:3px solid #211b2d}
+  html[data-theme="ink"] .theme-trigger{background:#d8ff25;color:#211b2d;border-radius:42% 58% 38% 62%;font-family:"Arial Black",sans-serif;font-style:normal;font-weight:900;transform:rotate(-9deg);box-shadow:3px 3px #7438da}
+  html[data-theme="ink"] .intro{position:relative;isolation:isolate}
+  html[data-theme="ink"] .intro::before{content:"";position:absolute;z-index:-1;right:1%;top:13%;width:clamp(85px,17vw,170px);aspect-ratio:1;background:#d8ff25;transform:rotate(-19deg);clip-path:polygon(45% 0,57% 15%,72% 4%,75% 24%,97% 20%,86% 40%,100% 51%,82% 61%,94% 82%,69% 78%,60% 100%,45% 83%,23% 96%,23% 73%,0 70%,15% 51%,0 32%,24% 29%,23% 8%,39% 20%)}
+  html[data-theme="ink"] h1,html[data-theme="ink"] h2,html[data-theme="ink"] h3{font-weight:900;letter-spacing:-.045em}
+  html[data-theme="ink"] .eyebrow{color:#6133c4;font-weight:700}
+  html[data-theme="ink"] .study-section{background:linear-gradient(125deg,#e6d6ff,#fff 65%,#efffc0);border:2px solid #6133c4;box-shadow:4px 4px #b69be9}
+  html[data-theme="ink"] .register-section,html[data-theme="ink"] .word-card{border-color:#cbb8e5}
+  html[data-theme="ink"] .study-start,html[data-theme="ink"] .submit-button,html[data-theme="ink"] .lookup-button,html[data-theme="ink"] .remembered-button{background:#6133c4;border-color:#6133c4;color:white;border-radius:7px;box-shadow:2px 3px #211b2d}
+  html[data-theme="ink"] .tag,html[data-theme="ink"] .quiz-tabs button[aria-pressed=true]{background:#d8ff25;color:#211b2d;border-color:#6133c4}
+  html[data-theme="ink"] .word-card:hover{background:#e9ddff}
+
+  html[data-theme="raiders"]{
+    --ink:#e5e9db;--muted:#aabcb0;--line:#47615a;--paper:#172b29;--green:#e0ad52;--mint:#294943;
+    --serif:Georgia,"Noto Sans JP",serif;
+    background-color:var(--paper);
+    background-image:repeating-radial-gradient(ellipse at 100% 12%,transparent 0 23px,#8ac2a513 24px 25px,transparent 26px 43px),linear-gradient(145deg,#1c3833,#142522 65%);
+    background-attachment:fixed;
+  }
+  html[data-theme="raiders"] body{color:var(--ink)}
+  html[data-theme="raiders"] .topbar{border-bottom:3px solid #b58239}
+  html[data-theme="raiders"] .theme-trigger{background:#d9a64b;color:#183b38;border:2px solid #edcf88;border-radius:3px;font-style:normal;font-weight:700}
+  html[data-theme="raiders"] .intro{position:relative;isolation:isolate}
+  html[data-theme="raiders"] .intro::after{content:"";position:absolute;z-index:-1;right:0;top:28%;width:clamp(90px,22vw,220px);height:9px;background:repeating-linear-gradient(135deg,#d9a64b 0 9px,transparent 9px 17px);opacity:.65}
+  html[data-theme="raiders"] .eyebrow,html[data-theme="raiders"] .part-of-speech{color:#80cbb7}
+  html[data-theme="raiders"] .intro-copy,html[data-theme="raiders"] .study-hint,html[data-theme="raiders"] .example,html[data-theme="raiders"] .quiz-context{color:#b7c7bb}
+  html[data-theme="raiders"] .study-section,html[data-theme="raiders"] .register-section,html[data-theme="raiders"] .dashboard>div,
+  html[data-theme="raiders"] .flashcard,html[data-theme="raiders"] .flashcard-back,html[data-theme="raiders"] .study-result,
+  html[data-theme="raiders"] .quiz-question,html[data-theme="raiders"] .detail-modal{background:#223b35;border:1px solid #527065;border-radius:4px;box-shadow:3px 4px #101f1b}
+  html[data-theme="raiders"] .study-start,html[data-theme="raiders"] .submit-button,html[data-theme="raiders"] .lookup-button,html[data-theme="raiders"] .remembered-button{background:#d9a64b;color:#182d27;border-color:#d9a64b;border-radius:3px;font-weight:700}
+  html[data-theme="raiders"] .field input,html[data-theme="raiders"] .field select,html[data-theme="raiders"] .search-field input,html[data-theme="raiders"] .filter-field select,
+  html[data-theme="raiders"] .quiz-options button,html[data-theme="raiders"] .quiz-tabs button,html[data-theme="raiders"] .test-candidates button,
+  html[data-theme="raiders"] .test-order button,html[data-theme="raiders"] .account-controls button{background:#294943;color:var(--ink);border-color:#527065}
+  html[data-theme="raiders"] .field,html[data-theme="raiders"] .detail-meaning,html[data-theme="raiders"] .dashboard span{color:var(--ink)}
+  html[data-theme="raiders"] .tag{background:#345b50;color:#d5e9d9}
+  html[data-theme="raiders"] .word-card:hover{background:#294943}
+  html[data-theme="raiders"] .dashboard strong{color:#e0ad52}
+  html[data-theme="raiders"] .quiz-options .quiz-correct{background:#315946;color:#d9f3dd}
+  html[data-theme="raiders"] .quiz-options .quiz-incorrect{background:#61372d;color:#ffe2d9}
+
+  html[data-theme="voxel"]{
+    --ink:#302a20;--muted:#62594b;--line:#9b8b70;--paper:#e8dfc7;--green:#416b2b;--mint:#d1e3b6;
+    --serif:"Courier New","Noto Sans JP",monospace;
+    background-color:var(--paper);
+    background-image:linear-gradient(90deg,#74664b12 1px,transparent 1px),linear-gradient(#74664b12 1px,transparent 1px);
+    background-size:16px 16px;
+  }
+  html[data-theme="voxel"] body{font-family:"Courier New","Noto Sans JP",monospace}
+  html[data-theme="voxel"] h1,html[data-theme="voxel"] h2,html[data-theme="voxel"] h3{font-family:var(--serif);font-weight:700;letter-spacing:-.035em}
+  html[data-theme="voxel"] .topbar{border-bottom:5px solid #715136}
+  html[data-theme="voxel"] .theme-trigger{border-radius:0;background:linear-gradient(#78a83f 0 35%,#527c2d 35% 46%,#91613c 46%);color:white;font-family:monospace;font-style:normal;font-weight:900;border:2px solid #57432b;box-shadow:2px 2px #57432b}
+  html[data-theme="voxel"] .study-section,html[data-theme="voxel"] .register-section,html[data-theme="voxel"] .dashboard>div,
+  html[data-theme="voxel"] .flashcard,html[data-theme="voxel"] .study-result,html[data-theme="voxel"] .quiz-question,html[data-theme="voxel"] .detail-modal{
+    border:2px solid #806c4d;border-radius:0;background:#f4ecd8;box-shadow:3px 4px #806c4d
+  }
+  html[data-theme="voxel"] .study-start,html[data-theme="voxel"] .submit-button,html[data-theme="voxel"] .lookup-button,html[data-theme="voxel"] .remembered-button{
+    background:#527d32;border:2px solid #304b20;border-radius:0;color:white;box-shadow:inset 2px 2px #7ea553,2px 3px #304b20
+  }
+  html[data-theme="voxel"] .field input,html[data-theme="voxel"] .field select,html[data-theme="voxel"] .search-field input,
+  html[data-theme="voxel"] .filter-field select,html[data-theme="voxel"] .quiz-options button,html[data-theme="voxel"] .quiz-tabs button,
+  html[data-theme="voxel"] .tag,html[data-theme="voxel"] .test-candidates button,html[data-theme="voxel"] .test-order button{border-radius:0}
+  html[data-theme="voxel"] .tag{background:#d1e3b6;color:#365522}
+  html[data-theme="voxel"] .word-card:hover{background:#dce7c5}
+}
+
+@media screen and (max-width:600px){
+  html[data-theme="ink"] .intro::before{opacity:.42;right:0;top:8%;width:65px}
+}
+
+@media screen {
+  html[data-theme="raiders"] .detail-actions button,html[data-theme="raiders"] .modal-done,
+  html[data-theme="raiders"] .related-word-link,html[data-theme="raiders"] .quiz-stop,
+  html[data-theme="raiders"] .pronunciation{color:#f0cd84}
+  html[data-theme="raiders"] .detail-actions button,html[data-theme="raiders"] .modal-done{background:#294943;border-color:#527065}
+  html[data-theme="raiders"] .detail-actions .delete-button,html[data-theme="raiders"] .unlink-button{color:#ffb4a2}
+  html[data-theme="raiders"] .field input::placeholder{color:#9bb1a4}
+  html[data-theme="raiders"] .quiz-tabs button[aria-pressed=true]{background:#42665a;color:#fff}
+  html[data-theme="raiders"] .cloud-status,html[data-theme="raiders"] .theme-options{border-color:#527065}
+  .study-start:disabled,.submit-button:disabled,.lookup-button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+}
+
+@media screen {
+  html[data-theme="ink"] .intro::after{
+    content:"";position:absolute;z-index:-1;right:0;top:18%;width:clamp(85px,17vw,170px);height:70%;
+    background:radial-gradient(circle at 12% 15%,#ff4e9e 0 5px,transparent 6px),
+      radial-gradient(circle at 94% 48%,#7438da 0 7px,transparent 8px),
+      radial-gradient(circle at 80% 94%,#ff4e9e 0 4px,transparent 5px);
+  }
+  html[data-theme="voxel"] .topbar{position:relative}
+  html[data-theme="voxel"] .topbar::after{
+    content:"";position:absolute;bottom:-5px;left:0;width:100%;height:9px;background:#668d37;
+    clip-path:polygon(0 0,100% 0,100% 45%,94% 45%,94% 100%,90% 100%,90% 45%,76% 45%,76% 100%,72% 100%,72% 45%,54% 45%,54% 100%,50% 100%,50% 45%,31% 45%,31% 100%,27% 100%,27% 45%,12% 45%,12% 100%,8% 100%,8% 45%,0 45%);
+    pointer-events:none;
+  }
+}
