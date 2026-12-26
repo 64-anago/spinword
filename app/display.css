@@ -47,3 +47,19 @@ html[data-text-size="extra"]{--card-scale:1.45}
   html[data-appearance="system"] .appearance-option{background:#223029;color:var(--ink);border-color:var(--line)}
   html[data-appearance="system"] .appearance-option[aria-pressed=true]{background:#30483b;color:#dcffe4;border-color:#a5dfbc}
 }
+
+/* ダークモードで明るい背景が残り、文字が読めなくなる箇所 */
+@media screen {
+  html[data-appearance="dark"] :is(.suggestions,.cloud-status,.management-menu,.dashboard>div,.quiz-tabs button,.detail-actions button,.modal-done,.not-yet-button,.related-suggestions button){background:#223029!important;color:var(--ink)!important;border-color:var(--line)!important}
+  html[data-appearance="dark"] :is(.suggestions-label,.dashboard span,.dictionary-sense small){color:var(--muted)!important}
+  html[data-appearance="dark"] :is(.related-suggestions button.selected,.quiz-tabs button[aria-pressed=true]){background:#30483b!important;color:#dcffe4!important;border-color:#a5dfbc!important}
+  html[data-appearance="dark"] :is(.sync-offline,.sync-error){background:#46332a!important;color:#ffe0d8!important}
+  html[data-appearance="dark"] .detail-actions .delete-button{color:#ffb4a2!important}
+}
+@media screen and (prefers-color-scheme:dark) {
+  html[data-appearance="system"] :is(.suggestions,.cloud-status,.management-menu,.dashboard>div,.quiz-tabs button,.detail-actions button,.modal-done,.not-yet-button,.related-suggestions button){background:#223029!important;color:var(--ink)!important;border-color:var(--line)!important}
+  html[data-appearance="system"] :is(.suggestions-label,.dashboard span,.dictionary-sense small){color:var(--muted)!important}
+  html[data-appearance="system"] :is(.related-suggestions button.selected,.quiz-tabs button[aria-pressed=true]){background:#30483b!important;color:#dcffe4!important;border-color:#a5dfbc!important}
+  html[data-appearance="system"] :is(.sync-offline,.sync-error){background:#46332a!important;color:#ffe0d8!important}
+  html[data-appearance="system"] .detail-actions .delete-button{color:#ffb4a2!important}
+}
