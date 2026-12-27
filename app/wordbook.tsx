@@ -1,5 +1,6 @@
 "use client";
 
+import { Pronunciation } from "./pronunciation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase, supabaseDashboardUrl } from "@/lib/supabase";
@@ -855,7 +856,7 @@ export default function Wordbook() {
                 </div>}
               </div><label className="field"><span>意味</span><input value={editMeaning} onChange={(event) => setEditMeaning(event.target.value)} /></label><label className="field"><span>品詞</span><select value={editPos} onChange={(event) => setEditPos(event.target.value as PartOfSpeech)}><option value="other">未分類</option><option value="noun">名詞</option><option value="verb">動詞</option><option value="adjective">形容詞</option><option value="adverb">副詞</option><option value="preposition">前置詞</option><option value="conjunction">接続詞</option><option value="pronoun">代名詞</option><option value="interjection">間投詞</option></select></label><label className="field"><span>発音記号</span><input value={editPronunciation} onChange={(event) => setEditPronunciation(event.target.value)} /></label><label className="field"><span>例文</span><input value={editExample} onChange={(event) => setEditExample(event.target.value)} /></label><div className="detail-actions"><button onClick={() => saveSense(selectedWord.id, sense.id)}>保存</button><button className="quiet-button" onClick={() => setEditingSenseId(null)}>キャンセル</button></div></div> : <><p className="detail-meaning">{sense.meaning || "意味未登録"}</p>
         <button className="quiet-button" aria-pressed={!!sense.favorite} onClick={() => toggleFavorite(selectedWord.id, sense.id)}>
-          {sense.favorite ? "★ お気に入り解除" : "☆ お気に入りに追加"}</button>{sense.pronunciation && <p className="pronunciation">{sense.pronunciation}</p>}{sense.example && <p className="example">“{sense.example}”</p>}
+          {sense.favorite ? "★ お気に入り解除" : "☆ お気に入りに追加"}</button>{sense.pronunciation && <p className="pronunciation"><Pronunciation value={sense.pronunciation} /></p>}{sense.example && <p className="example">“{sense.example}”</p>}
         <PronunciationPlayer spelling={selectedWord.spelling} audioUrl={sense.audioUrl}
           rate={studySettings.audioRate} onRateChange={changeAudioRate} />
         {Boolean(sense.learning.events?.some(answer => answer.mode !== "card" && answer.mode !== "legacy")) && <details className="quiz-history"><summary>クイズ履歴（{sense.learning.events!.filter(answer => answer.mode !== "card" && answer.mode !== "legacy").length} 件）</summary><ul>{[...sense.learning.events!].filter(answer => answer.mode !== "card" && answer.mode !== "legacy").reverse().map((answer, i) => <li key={answer.id ?? i}>{new Date(answer.answeredAt).toLocaleString("ja-JP")} · {answer.mode === "synonym" ? "類語" : answer.mode === "spelling" ? "スペル" : answer.mode === "listening" ? "リスニング" : answer.mode === "cloze" ? "穴埋め" : "4択"} · {answer.correct ? "正解" : "不正解"}</li>)}</ul></details>}<div className="detail-actions"><button onClick={() => beginEdit(sense)}>編集</button><button className="delete-button" onClick={() => deleteSense(selectedWord.id, sense.id)}>削除</button></div></>}</article>)}
