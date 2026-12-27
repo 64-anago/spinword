@@ -280,9 +280,3 @@ footer{margin-top:74px;padding:20px 0 30px;border-top:1px solid var(--line);colo
 .feature-list li{display:grid;gap:2px;padding-left:14px;border-left:3px solid var(--green)}
 .feature-list span{color:var(--muted);font-size:14px}
 .edit-lookup{display:grid;gap:8px;padding:12px;border:1px dashed var(--line);border-radius:8px}
-
-/* 発音記号のアクセント：直後の文字の上に置く */
-.ipa{line-height:1.9}
-.ipa .stress{position:relative;display:inline-block}
-.ipa .stress::before{content:attr(data-mark);position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-size:.9em;line-height:1}
-.ipa .stress-secondary::before{font-size:.8em}
