@@ -84,6 +84,9 @@ h3{margin:0;font-family:var(--serif);font-size:26px;font-weight:400;letter-spaci
 .detail-actions{display:flex;gap:8px;margin-top:12px}
 .detail-actions button,.modal-done{padding:7px 12px;border:1px solid #dfe5df;border-radius:6px;background:#f8faf7;color:var(--green);font-size:11px;cursor:pointer}
 .detail-actions .delete-button{color:#a74b43}
+.word-actions{margin:-8px 0 16px}
+.spelling-edit{margin:-8px 0 16px}
+.spelling-edit .field input{font-size:16px}
 .detail-actions .quiet-button{color:#747e77}
 .edit-sense-form{display:grid;gap:12px;margin-top:13px}
 .detail-block{padding:15px 0;border-top:1px solid var(--line)}

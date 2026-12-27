@@ -9,6 +9,7 @@ import { readOfflineSnapshot, writeOfflineSnapshot } from "@/lib/offline-store";
 import { createLocalOperations, mergeOperations, mergeTombstones, visibleWords as applyVisibility, type SyncOperation, type SyncTombstone } from "@/lib/sync";
 import QuizPanel from "./quiz-panel";
 import SpellingPanel from "./spelling-panel";
+import { applySpelling, checkSpellingChange, removeWord } from "@/lib/word-edit";
 import ListeningPanel from "./listening-panel";
 import ClozePanel from "./cloze-panel";
 import ComparisonPanel from "./comparison-panel";
@@ -89,6 +90,9 @@ export default function Wordbook() {
   const [comparisonId, setComparisonId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingSenseId, setEditingSenseId] = useState<string | null>(null);
+  const [editingSpelling, setEditingSpelling] = useState(false);
+  const [spellingInput, setSpellingInput] = useState("");
+  const [spellingMessage, setSpellingMessage] = useState("");
   const [editMeaning, setEditMeaning] = useState("");
   const [editLookup, setEditLookup] = useState<Lookup>(emptyLookup);
   const [editBusy, setEditBusy] = useState(false);
@@ -552,6 +556,40 @@ export default function Wordbook() {
     return () => window.clearInterval(timer);
   }, [user, dataReady, localLoaded, tombstones]);
 
+  // 詳細を閉じる・別の単語を開くたびに、綴り修正の入力状態を戻す。
+  useEffect(() => { setEditingSpelling(false); setSpellingMessage(""); }, [selectedId]);
+
+  function beginSpellingEdit(word: Word) {
+    setSpellingInput(word.spelling);
+    setSpellingMessage("");
+    setEditingSpelling(true);
+  }
+
+  function saveSpelling(wordId: string) {
+    const check = checkSpellingChange(wordsRef.current, wordId, spellingInput);
+    if (!check.ok) {
+      if (check.reason === "unchanged") setEditingSpelling(false);
+      else setSpellingMessage(check.message);
+      return;
+    }
+    const now = new Date().toISOString();
+    updateWords((current) => current.map((word) => word.id === wordId ? applySpelling(word, check, now) : word));
+    setEditingSpelling(false);
+    setSpellingMessage(check.changesNormalized
+      ? "綴りを修正しました。発音記号はそのままです。必要なら意味の「編集」から辞書を検索してください。"
+      : "綴りを修正しました。");
+  }
+
+  // 単語ごとゴミ箱へ移す。意味・学習履歴・タグ・メモ・関連語は、期間内なら復元で元に戻る。
+  function deleteWord(word: Word) {
+    const days = studySettings.trashRetentionDays;
+    if (!window.confirm(`「${word.spelling}」を単語ごと削除しますか？\n${word.senses.length}件の意味と学習履歴がゴミ箱へ移り、${days}日以内なら復元できます。`)) return;
+    updateWords((current) => removeWord(current, word.id));
+    setSelectedId(null);
+    setEditingSenseId(null);
+    setCloudMessage(`「${word.spelling}」をゴミ箱へ移しました。管理タブのゴミ箱から復元できます。`);
+  }
+
   function deleteSense(wordId: string, senseId: string) {
     const word = words.find((item) => item.id === wordId);
     if (!word) return;
@@ -836,7 +874,15 @@ export default function Wordbook() {
       </>}
       {!user && <section className="setup-notice-block"><h2>サインインして単語帳を使う</h2><p>ログインしたアカウント専用のクラウド単語帳を表示します。</p><ul className="feature-list"><li><strong>意味ごとに登録</strong><span>同じ綴りでも、意味を分けて覚えられます。</span></li><li><strong>忘れる前に復習</strong><span>回答の記録から、次の復習日を決めます。</span></li><li><strong>オフラインでも使える</strong><span>一度読み込めば、通信がなくても学習できます。変更はあとで同期します。</span></li></ul>{supabase && <button className="google-login" onClick={() => void signIn()}>Googleでログイン</button>}</section>}
       <footer>SPIN WORD <span>·</span> A little progress, every day.</footer>
-      {selectedWord && !comparisonId && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}><section className="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" onClick={() => setSelectedId(null)} aria-label="閉じる">×</button><p className="eyebrow">WORD DETAILS</p><h2 id="detail-title" className="detail-title">{selectedWord.spelling}</h2>{selectedWord.senses.map((sense, index) => <article className="detail-sense" key={sense.id}><div className="detail-sense-heading"><span className="part-of-speech">{sense.partOfSpeech}</span><span className="sense-number">意味 {index + 1}</span></div>{editingSenseId === sense.id ? <div className="edit-sense-form"><div className="edit-lookup">
+      {selectedWord && !comparisonId && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}><section className="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" onClick={() => setSelectedId(null)} aria-label="閉じる">×</button><p className="eyebrow">WORD DETAILS</p><h2 id="detail-title" className="detail-title">{selectedWord.spelling}</h2>
+        {editingSpelling
+          ? <form className="spelling-edit" onSubmit={(event) => { event.preventDefault(); saveSpelling(selectedWord.id); }}>
+              <label className="field"><span>正しい綴り</span><input value={spellingInput} onChange={(event) => { setSpellingInput(event.target.value); setSpellingMessage(""); }} autoCapitalize="none" autoCorrect="off" spellCheck autoFocus /></label>
+              <div className="detail-actions"><button type="submit">保存</button><button type="button" onClick={() => { setEditingSpelling(false); setSpellingMessage(""); }}>キャンセル</button></div>
+            </form>
+          : <div className="detail-actions word-actions"><button type="button" onClick={() => beginSpellingEdit(selectedWord)}>綴りを修正</button><button type="button" className="delete-button" onClick={() => deleteWord(selectedWord)}>単語を削除</button></div>}
+        {spellingMessage && <p className="form-message" role="status">{spellingMessage}</p>}
+        {selectedWord.senses.map((sense, index) => <article className="detail-sense" key={sense.id}><div className="detail-sense-heading"><span className="part-of-speech">{sense.partOfSpeech}</span><span className="sense-number">意味 {index + 1}</span></div>{editingSenseId === sense.id ? <div className="edit-sense-form"><div className="edit-lookup">
                 <button type="button" className="lookup-button" onClick={() => void lookupForEdit(selectedWord.spelling, { wordId: selectedWord.id, senseId: sense.id, stored: sense.pronunciation ?? "" })} disabled={editBusy}>{editBusy ? "検索中…" : "辞書を検索"}</button>
                 {editMessage && <p className="form-message" role="status">{editMessage}</p>}
                 {editLookup.japanese && editLookup.japanese.candidates.length > 0 && <div className="suggestions">
