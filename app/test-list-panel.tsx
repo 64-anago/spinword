@@ -1,5 +1,6 @@
 "use client";
 
+import { Pronunciation } from "./pronunciation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabase";
@@ -30,7 +31,7 @@ function Sheet({ job, answer }: { job: PrintJob; answer: boolean }) {
           {(job.fields.pos || job.fields.example || job.fields.pronunciation) && senses.map((sense, i) => <div className="paper-sense" key={sense.id}>
             {senses.length > 1 && <p>意味 {i + 1}</p>}
             {job.fields.pos && <p><strong>品詞　</strong>{sense.partOfSpeech}</p>}
-            {job.fields.pronunciation && <p><strong>発音　</strong>{sense.pronunciation || "—"}</p>}
+            {job.fields.pronunciation && <p><strong>発音　</strong>{sense.pronunciation ? <Pronunciation value={sense.pronunciation} /> : "—"}</p>}
             {job.fields.example && <p><strong>例文　</strong>{sense.example || "—"}</p>}
           </div>)}
         </div>

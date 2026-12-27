@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap');
 
 :root{--ink:#17211e;--muted:#77817b;--line:#e6e9e4;--paper:#f8f9f6;--green:#315f4c;--mint:#e8f0e9;--serif:Georgia,'Times New Roman',serif}
 *{box-sizing:border-box}
@@ -25,7 +25,10 @@ h2{margin:0;font-family:var(--serif);font-size:27px;font-weight:400;letter-spaci
 .word-index{padding-top:6px;color:#aab2ac;font-family:'DM Mono',monospace;font-size:10px}
 .word-title-row{display:flex;align-items:baseline;gap:13px}
 h3{margin:0;font-family:var(--serif);font-size:26px;font-weight:400;letter-spacing:-.035em}
-.pronunciation{color:#8a938d;font-family:'DM Mono',monospace;font-size:11px}
+.pronunciation{color:#8a938d;font-family:'DM Mono','Noto Sans',monospace;font-size:11px}
+.ipa{font-family:'DM Mono','Noto Sans',monospace}
+/* アクセント記号は直後の文字の上に置く（辞書と同じ位置） */
+.stress-mark{display:inline-block;vertical-align:.55em;font-size:.8em;line-height:0;margin-right:-.04em}
 .sense-row{display:flex;align-items:baseline;gap:10px;margin-top:9px;font-size:14px}
 .part-of-speech{color:var(--green);font-family:'DM Mono',monospace;font-size:10px}
 .example{margin:13px 0 0;color:#77817b;font-family:var(--serif);font-size:13px;font-style:italic}
