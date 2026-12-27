@@ -29,6 +29,7 @@ h3{margin:0;font-family:var(--serif);font-size:26px;font-weight:400;letter-spaci
 .ipa{font-family:'DM Mono','Noto Sans',monospace}
 /* アクセント記号は直後の文字の上に置く（辞書と同じ位置） */
 .stress-mark{display:inline-block;vertical-align:.55em;font-size:.8em;line-height:0;margin-right:-.04em}
+.stress-syllable{text-decoration:underline;text-decoration-color:var(--green);text-decoration-thickness:2px;text-underline-offset:.14em}
 .sense-row{display:flex;align-items:baseline;gap:10px;margin-top:9px;font-size:14px}
 .part-of-speech{color:var(--green);font-family:'DM Mono',monospace;font-size:10px}
 .example{margin:13px 0 0;color:#77817b;font-family:var(--serif);font-size:13px;font-style:italic}
