@@ -110,6 +110,10 @@ h3{margin:0;font-family:var(--serif);font-size:26px;font-weight:400;letter-spaci
 .management-content .register-section{margin:0 0 12px;padding:18px 0 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
 .management-content .register-section:last-child{margin-bottom:0;border-bottom:0}
 .word-form{display:grid;gap:15px}
+.extra-sense{display:grid;gap:12px;margin:0;padding:12px;border:1px solid #e2e7e1;border-radius:7px;min-width:0}
+.extra-sense legend{padding:0 5px;color:#657169;font-size:11px}
+.extra-sense .quiet-button,.add-sense-button{justify-self:start}
+.add-sense-button{min-height:38px}
 .field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .lookup-row{grid-template-columns:1fr auto;align-items:end}
 .field{display:grid;gap:7px;color:#657169;font-size:11px}

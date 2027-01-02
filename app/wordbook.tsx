@@ -9,6 +9,7 @@ import { readOfflineSnapshot, writeOfflineSnapshot } from "@/lib/offline-store";
 import { createLocalOperations, mergeOperations, mergeTombstones, visibleWords as applyVisibility, type SyncOperation, type SyncTombstone } from "@/lib/sync";
 import QuizPanel from "./quiz-panel";
 import SpellingPanel from "./spelling-panel";
+import { buildSenses } from "@/lib/sense-add";
 import { applySpelling, checkSpellingChange, removeWord } from "@/lib/word-edit";
 import ListeningPanel from "./listening-panel";
 import ClozePanel from "./cloze-panel";
@@ -93,6 +94,9 @@ export default function Wordbook() {
   const [editingSpelling, setEditingSpelling] = useState(false);
   const [spellingInput, setSpellingInput] = useState("");
   const [spellingMessage, setSpellingMessage] = useState("");
+  const [extraSenses, setExtraSenses] = useState<Array<{ key: string; meaning: string; partOfSpeech: PartOfSpeech; example: string }>>([]);
+  const [newSense, setNewSense] = useState<{ meaning: string; partOfSpeech: PartOfSpeech; example: string } | null>(null);
+  const [newSenseMessage, setNewSenseMessage] = useState("");
   const [editMeaning, setEditMeaning] = useState("");
   const [editLookup, setEditLookup] = useState<Lookup>(emptyLookup);
   const [editBusy, setEditBusy] = useState(false);
@@ -557,7 +561,7 @@ export default function Wordbook() {
   }, [user, dataReady, localLoaded, tombstones]);
 
   // 詳細を閉じる・別の単語を開くたびに、綴り修正の入力状態を戻す。
-  useEffect(() => { setEditingSpelling(false); setSpellingMessage(""); }, [selectedId]);
+  useEffect(() => { setEditingSpelling(false); setSpellingMessage(""); setNewSense(null); setNewSenseMessage(""); }, [selectedId]);
 
   function beginSpellingEdit(word: Word) {
     setSpellingInput(word.spelling);
@@ -588,6 +592,23 @@ export default function Wordbook() {
     setSelectedId(null);
     setEditingSenseId(null);
     setCloudMessage(`「${word.spelling}」をゴミ箱へ移しました。管理タブのゴミ箱から復元できます。`);
+  }
+
+  // 詳細画面から意味を1件追加する。発音と音声は同じ綴りの既存の意味から引き継ぐ。
+  function addSenseToWord(wordId: string) {
+    const word = wordsRef.current.find((item) => item.id === wordId);
+    if (!word || !newSense) return;
+    const built = buildSenses([{ ...newSense,
+      pronunciation: word.senses.find((sense) => sense.pronunciation)?.pronunciation,
+      audioUrl: word.senses.find((sense) => sense.audioUrl)?.audioUrl }], word.senses);
+    if (!built.ok || !built.senses.length) {
+      setNewSenseMessage(built.ok ? "日本語訳を入力してください。" : built.message);
+      return;
+    }
+    const now = new Date().toISOString();
+    updateWords((current) => current.map((item) => item.id === wordId ? { ...item, senses: [...item.senses, ...built.senses], updatedAt: now } : item));
+    setNewSense(null);
+    setNewSenseMessage("意味を追加しました。");
   }
 
   function deleteSense(wordId: string, senseId: string) {
@@ -673,16 +694,15 @@ export default function Wordbook() {
       setMessage("追記先の意味を選んでください。");
       return;
     }
-    if (existingWord && duplicateMode === "add-sense" && existingWord.senses.some((sense) => sense.partOfSpeech === partOfSpeech && sense.meaning.trim().toLocaleLowerCase("ja") === meaning.trim().toLocaleLowerCase("ja"))) {
-      setMessage("同じ品詞・意味は登録済みです。タグやメモを追加する場合は「情報を追記」を選んでください。");
+    // 情報の追記では新しい意味を作らないので、追加の意味欄は使わない。
+    const built = duplicateMode === "merge-details" ? { ok: true as const, senses: [] } : buildSenses(
+      [{ meaning, partOfSpeech, example }, ...extraSenses].map((draft) => ({ ...draft, pronunciation, audioUrl })),
+      existingWord?.senses ?? []);
+    if (!built.ok) {
+      setMessage(built.message);
       return;
     }
     const now = new Date().toISOString();
-    const sense = {
-      id: crypto.randomUUID(), partOfSpeech, meaning: meaning.trim(), pronunciation: pronunciation.trim() || undefined,
-      audioUrl: audioUrl.trim() || undefined, example: example.trim() || undefined,
-      learning: { correctCount: 0, incorrectCount: 0, consecutiveCorrect: 0 },
-    };
     updateWords((current) => {
       const existing = current.find((word) => word.normalizedSpelling === normalized);
       if (existing && duplicateMode === "merge-details") {
@@ -703,9 +723,9 @@ export default function Wordbook() {
         });
       }
       let next = !existing
-        ? [...current, { id: crypto.randomUUID(), spelling: cleanSpelling, normalizedSpelling: normalized, senses: [sense], tags: tags.split(",").map((tag) => tag.trim()).filter(Boolean), notes: notes.trim() ? [notes.trim()] : [], relatedWords: [], createdAt: now, updatedAt: now }]
+        ? [...current, { id: crypto.randomUUID(), spelling: cleanSpelling, normalizedSpelling: normalized, senses: built.senses, tags: tags.split(",").map((tag) => tag.trim()).filter(Boolean), notes: notes.trim() ? [notes.trim()] : [], relatedWords: [], createdAt: now, updatedAt: now }]
         : current.map((word) => word.id === existing.id ? {
-        ...word, senses: [...word.senses, sense], tags: [...new Set([...word.tags, ...tags.split(",").map((tag) => tag.trim()).filter(Boolean)])],
+        ...word, senses: [...word.senses, ...built.senses], tags: [...new Set([...word.tags, ...tags.split(",").map((tag) => tag.trim()).filter(Boolean)])],
         notes: notes.trim() && !word.notes.includes(notes.trim()) ? [...word.notes, notes.trim()] : word.notes, updatedAt: now,
       } : word);
       const source = next.find((word) => word.normalizedSpelling === normalized);
@@ -730,8 +750,8 @@ export default function Wordbook() {
     });
     lookupRequestRef.current++;
     setBusy(false);
-    setSpelling(""); setMeaning(""); setExample(""); setPronunciation(""); setAudioUrl(""); setTags(""); setNotes(""); setLookup(emptyLookup); setPendingRelated([]); setManualRelated(""); setDuplicateMode(null); setMergeSenseId("");
-    setMessage("単語を単語帳に追加しました。");
+    setSpelling(""); setMeaning(""); setExample(""); setPronunciation(""); setAudioUrl(""); setTags(""); setNotes(""); setLookup(emptyLookup); setPendingRelated([]); setManualRelated(""); setDuplicateMode(null); setMergeSenseId(""); setExtraSenses([]);
+    setMessage(built.senses.length > 1 ? `単語を単語帳に追加しました（意味${built.senses.length}件）。` : "単語を単語帳に追加しました。");
   }
 
   return (
@@ -804,6 +824,17 @@ export default function Wordbook() {
         <form className="word-form" onSubmit={submitWord}>
           <div className="field-row lookup-row"><label className="field"><span>英単語 <b>*</b></span><input value={spelling} onChange={(event) => changeSpelling(event.target.value)} onBlur={() => { if (navigator.onLine && spelling.trim() && !lookup.groups.length) void lookupWord(); }} placeholder="例: create" autoComplete="off" /></label><button className="lookup-button" type="button" onClick={() => void lookupWord()} disabled={busy || !spelling.trim()}>{busy ? "検索中…" : "辞書を検索"}</button></div>
           <div className="field-row"><label className="field"><span>日本語訳 {duplicateMode === "merge-details" ? "(情報追記では不要)" : <b>*</b>}</span><input required={duplicateMode !== "merge-details"} value={meaning} onChange={(event) => setMeaning(event.target.value)} placeholder="例: 作る、創造する" /></label><label className="field"><span>品詞</span><select value={partOfSpeech} onChange={(event) => setPartOfSpeech(event.target.value as PartOfSpeech)}><option value="other">未分類</option><option value="noun">名詞</option><option value="verb">動詞</option><option value="adjective">形容詞</option><option value="adverb">副詞</option><option value="preposition">前置詞</option><option value="conjunction">接続詞</option><option value="pronoun">代名詞</option><option value="interjection">間投詞</option></select></label></div>
+          {duplicateMode !== "merge-details" && <>
+            {extraSenses.map((item, index) => {
+              const change = (patch: Partial<typeof item>) => setExtraSenses((current) => current.map((row) => row.key === item.key ? { ...row, ...patch } : row));
+              return <fieldset className="extra-sense" key={item.key}><legend>意味 {index + 2}</legend>
+                <div className="field-row"><label className="field"><span>日本語訳</span><input value={item.meaning} onChange={(event) => change({ meaning: event.target.value })} /></label><label className="field"><span>品詞</span><select value={item.partOfSpeech} onChange={(event) => change({ partOfSpeech: event.target.value as PartOfSpeech })}><option value="other">未分類</option><option value="noun">名詞</option><option value="verb">動詞</option><option value="adjective">形容詞</option><option value="adverb">副詞</option><option value="preposition">前置詞</option><option value="conjunction">接続詞</option><option value="pronoun">代名詞</option><option value="interjection">間投詞</option></select></label></div>
+                <label className="field"><span>例文</span><input value={item.example} onChange={(event) => change({ example: event.target.value })} placeholder="英語の例文" /></label>
+                <button type="button" className="quiet-button" onClick={() => setExtraSenses((current) => current.filter((row) => row.key !== item.key))}>この意味の欄を削除</button>
+              </fieldset>;
+            })}
+            <button type="button" className="lookup-button add-sense-button" onClick={() => setExtraSenses((current) => [...current, { key: crypto.randomUUID(), meaning: "", partOfSpeech, example: "" }])}>＋ 意味をもう1つ追加</button>
+          </>}
           {normalizeSpelling(spelling) && words.some((word) => word.normalizedSpelling === normalizeSpelling(spelling)) && <div className="duplicate-panel"><p>「{spelling.trim()}」は登録済みです。どう追加しますか？</p><div className="duplicate-actions"><button type="button" className={duplicateMode === "add-sense" ? "active" : ""} onClick={() => { setDuplicateMode("add-sense"); setMergeSenseId(""); setMessage(""); }}>別の意味を追加</button><button type="button" className={duplicateMode === "merge-details" ? "active" : ""} onClick={() => { setDuplicateMode("merge-details"); setMessage(""); }}>既存の意味に情報を追記</button></div>{duplicateMode === "merge-details" && <label className="field"><span>追記先の意味 <b>*</b></span><select value={mergeSenseId} onChange={(event) => setMergeSenseId(event.target.value)}><option value="">意味を選択</option>{words.find((word) => word.normalizedSpelling === normalizeSpelling(spelling))?.senses.map((sense, index) => <option key={sense.id} value={sense.id}>{index + 1}. {sense.meaning || "意味未登録"} ({sense.partOfSpeech})</option>)}</select></label>}</div>}
           {lookup.japanese && lookup.japanese.candidates.length > 0 && <div className="suggestions">
             <span className="suggestions-label">日本語訳の候補 · {lookup.japanese.source}</span>
@@ -906,6 +937,15 @@ export default function Wordbook() {
         <PronunciationPlayer spelling={selectedWord.spelling} audioUrl={sense.audioUrl}
           rate={studySettings.audioRate} onRateChange={changeAudioRate} />
         {Boolean(sense.learning.events?.some(answer => answer.mode !== "card" && answer.mode !== "legacy")) && <details className="quiz-history"><summary>クイズ履歴（{sense.learning.events!.filter(answer => answer.mode !== "card" && answer.mode !== "legacy").length} 件）</summary><ul>{[...sense.learning.events!].filter(answer => answer.mode !== "card" && answer.mode !== "legacy").reverse().map((answer, i) => <li key={answer.id ?? i}>{new Date(answer.answeredAt).toLocaleString("ja-JP")} · {answer.mode === "synonym" ? "類語" : answer.mode === "spelling" ? "スペル" : answer.mode === "listening" ? "リスニング" : answer.mode === "cloze" ? "穴埋め" : "4択"} · {answer.correct ? "正解" : "不正解"}</li>)}</ul></details>}<div className="detail-actions"><button onClick={() => beginEdit(sense)}>編集</button><button className="delete-button" onClick={() => deleteSense(selectedWord.id, sense.id)}>削除</button></div></>}</article>)}
+        {newSense
+          ? <form className="edit-sense-form add-sense-form" onSubmit={(event) => { event.preventDefault(); addSenseToWord(selectedWord.id); }}>
+              <label className="field"><span>日本語訳</span><input value={newSense.meaning} onChange={(event) => { setNewSense({ ...newSense, meaning: event.target.value }); setNewSenseMessage(""); }} autoFocus /></label>
+              <label className="field"><span>品詞</span><select value={newSense.partOfSpeech} onChange={(event) => setNewSense({ ...newSense, partOfSpeech: event.target.value as PartOfSpeech })}><option value="other">未分類</option><option value="noun">名詞</option><option value="verb">動詞</option><option value="adjective">形容詞</option><option value="adverb">副詞</option><option value="preposition">前置詞</option><option value="conjunction">接続詞</option><option value="pronoun">代名詞</option><option value="interjection">間投詞</option></select></label>
+              <label className="field"><span>例文</span><input value={newSense.example} onChange={(event) => setNewSense({ ...newSense, example: event.target.value })} placeholder="英語の例文" /></label>
+              <div className="detail-actions"><button type="submit">保存</button><button type="button" onClick={() => { setNewSense(null); setNewSenseMessage(""); }}>キャンセル</button></div>
+            </form>
+          : <div className="detail-actions"><button type="button" onClick={() => { setNewSense({ meaning: "", partOfSpeech: "other", example: "" }); setNewSenseMessage(""); }}>＋ 意味を追加</button></div>}
+        {newSenseMessage && <p className="form-message" role="status">{newSenseMessage}</p>}
         {selectedWord.tags.length > 0 && <div className="detail-block"><p className="detail-label">タグ</p><div className="tag-row">{selectedWord.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}</div></div>}
         {selectedWord.notes.length > 0 && <div className="detail-block"><p className="detail-label">メモ</p>{selectedWord.notes.map((note, i) => <p className="detail-meaning" key={i}>{note}</p>)}</div>}
         <div className="detail-block"><p className="detail-label">関連語</p>{selectedWord.relatedWords.length ? selectedWord.relatedWords.map((link) => { const related = words.find((word) => word.id === link.wordId); return related ? <div className="related-detail" key={link.id}><button className="related-word-link" onClick={() => setSelectedId(related.id)}>{related.spelling}<small>{link.type === "synonym" ? "類語" : "対義語"}</small></button>{link.type === "synonym" && <button className="quiet-button" onClick={() => setComparisonId(selectedWord.id)}>類語を比較</button>}<button className="unlink-button" onClick={() => removeRelated(selectedWord.id, link.id)} aria-label={`${related.spelling}との関連を解除`}>解除</button></div> : null; }) : <p className="empty-state">関連語はまだありません。</p>}</div>
